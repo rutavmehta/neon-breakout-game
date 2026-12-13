@@ -1,12 +1,17 @@
 import { LIVES_CONFIG } from '../config/constants.js';
 
 export default class LivesManager {
-  constructor(startingLives = LIVES_CONFIG.STARTING_LIVES) {
-    if (!Number.isInteger(startingLives) || startingLives < 1) {
-      throw new RangeError('Starting lives must be a positive integer.');
+  constructor(
+    startingLives = LIVES_CONFIG.STARTING_LIVES,
+    maxLives = LIVES_CONFIG.MAX_LIVES,
+  ) {
+    if (!Number.isInteger(startingLives) || startingLives < 1
+      || !Number.isInteger(maxLives) || maxLives < startingLives) {
+      throw new RangeError('Lives must be positive integers, and maximum lives cannot be below starting lives.');
     }
 
     this.startingLives = startingLives;
+    this.maxLives = maxLives;
     this.remainingLives = startingLives;
     this.listeners = new Set();
   }
@@ -22,6 +27,16 @@ export default class LivesManager {
     }
 
     this.remainingLives -= 1;
+    this.notify();
+    return true;
+  }
+
+  gainLife() {
+    if (this.remainingLives >= this.maxLives) {
+      return false;
+    }
+
+    this.remainingLives += 1;
     this.notify();
     return true;
   }

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { GAME_PALETTE } from '../config/constants.js';
+import { ARENA_LAYOUT, GAME_PALETTE } from '../config/constants.js';
 
 export default class Paddle extends Phaser.GameObjects.Container {
   constructor(scene, { x, y, minX, maxX, width, height, speed, wallInset, color }) {
@@ -7,7 +7,11 @@ export default class Paddle extends Phaser.GameObjects.Container {
 
     this.setName('paddle');
     this.width = width;
+    this.baseWidth = width;
     this.height = height;
+    this.arenaLeft = minX;
+    this.arenaRight = maxX;
+    this.wallInset = wallInset;
     this.minX = minX + width / 2 + wallInset;
     this.maxX = maxX - width / 2 - wallInset;
     this.speed = speed;
@@ -19,26 +23,12 @@ export default class Paddle extends Phaser.GameObjects.Container {
       d: Phaser.Input.Keyboard.KeyCodes.D,
     });
 
-    const glow = scene.add.graphics();
-    glow.fillStyle(color, 0.08);
-    glow.fillRoundedRect(-width / 2 - 9, -height / 2 - 7, width + 18, height + 14, 11);
-    glow.fillStyle(GAME_PALETTE.ELECTRIC_VIOLET, 0.1);
-    glow.fillRoundedRect(-width / 2 - 4, -height / 2 - 3, width + 8, height + 6, 8);
+    this.glow = scene.add.graphics();
+    this.bodyGraphics = scene.add.graphics();
+    this.drawAppearance(color);
+    this.color = color;
 
-    const body = scene.add.graphics();
-    body.fillStyle(GAME_PALETTE.CHARCOAL, 0.98);
-    body.fillRoundedRect(-width / 2, -height / 2, width, height, 6);
-    body.lineStyle(1.5, color, 0.95);
-    body.strokeRoundedRect(-width / 2, -height / 2, width, height, 6);
-    body.lineStyle(2, GAME_PALETTE.CORE_CYAN, 0.66);
-    body.beginPath();
-    body.moveTo(-width / 2 + 13, -height / 2 + 2);
-    body.lineTo(width / 2 - 13, -height / 2 + 2);
-    body.strokePath();
-    body.fillStyle(GAME_PALETTE.ELECTRIC_VIOLET, 0.72);
-    body.fillRoundedRect(-width / 2 + 10, height / 2 - 4, width - 20, 2, 1);
-
-    this.add([glow, body]);
+    this.add([this.glow, this.bodyGraphics]);
     this.setSize(width, height);
     scene.add.existing(this);
     this.setDepth(8);
@@ -66,6 +56,58 @@ export default class Paddle extends Phaser.GameObjects.Container {
 
   stopMovement() {
     this.body?.setVelocityX(0);
+  }
+
+  setWidth(width) {
+    if (!Number.isFinite(width) || width <= 0) {
+      throw new RangeError('Paddle width must be a positive finite number.');
+    }
+
+    this.width = width;
+    this.minX = this.arenaLeft + width / 2 + this.wallInset;
+    this.maxX = this.arenaRight - width / 2 - this.wallInset;
+    this.setX(Phaser.Math.Clamp(this.x, this.minX, this.maxX));
+    this.setSize(width, this.height);
+    this.drawAppearance(this.color);
+
+    if (this.body) {
+      this.body.setSize(width, this.height);
+      this.body.setBoundsRectangle(new Phaser.Geom.Rectangle(
+        this.arenaLeft + this.wallInset,
+        ARENA_LAYOUT.TOP,
+        this.arenaRight - this.arenaLeft - this.wallInset * 2,
+        ARENA_LAYOUT.BOTTOM - ARENA_LAYOUT.TOP,
+      ));
+      this.body.setVelocityX(0);
+    }
+  }
+
+  resetWidth() {
+    this.setWidth(this.baseWidth);
+  }
+
+  drawAppearance(color) {
+    const width = this.width;
+    const height = this.height;
+
+    this.glow.clear();
+    this.glow.fillStyle(color, 0.08);
+    this.glow.fillRoundedRect(-width / 2 - 9, -height / 2 - 7, width + 18, height + 14, 11);
+    this.glow.fillStyle(GAME_PALETTE.ELECTRIC_VIOLET, 0.1);
+    this.glow.fillRoundedRect(-width / 2 - 4, -height / 2 - 3, width + 8, height + 6, 8);
+
+    this.bodyGraphics.clear();
+    this.bodyGraphics.fillStyle(GAME_PALETTE.CHARCOAL, 0.98);
+    this.bodyGraphics.fillRoundedRect(-width / 2, -height / 2, width, height, 6);
+    this.bodyGraphics.lineStyle(1.5, color, 0.95);
+    this.bodyGraphics.strokeRoundedRect(-width / 2, -height / 2, width, height, 6);
+    this.bodyGraphics.lineStyle(2, GAME_PALETTE.CORE_CYAN, 0.66);
+    this.bodyGraphics.beginPath();
+    this.bodyGraphics.moveTo(-width / 2 + 13, -height / 2 + 2);
+    this.bodyGraphics.lineTo(width / 2 - 13, -height / 2 + 2);
+    this.bodyGraphics.strokePath();
+    this.bodyGraphics.fillStyle(GAME_PALETTE.ELECTRIC_VIOLET, 0.72);
+    this.bodyGraphics.fillRoundedRect(-width / 2 + 10, height / 2 - 4, width - 20, 2, 1);
   }
 
   destroy(fromScene) {

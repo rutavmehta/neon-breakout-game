@@ -1,21 +1,24 @@
 import Phaser from 'phaser';
 import {
   ARENA_LAYOUT,
-  BALL_CONFIG,
   BRICK_LAYOUT,
+  BRICK_SYMBOLS,
   GAME_DIMENSIONS,
   GAME_PALETTE,
   GAME_STATES,
+  LEVEL_TRANSITION_DURATION_MS,
   LIVES_CONFIG,
   PADDLE_CONFIG,
   SCENE_KEYS,
 } from '../config/constants.js';
-import Ball from '../objects/Ball.js';
 import Brick from '../objects/Brick.js';
 import Paddle from '../objects/Paddle.js';
+import BallManager from '../systems/BallManager.js';
 import GameStateManager from '../systems/GameStateManager.js';
 import HUD from '../systems/HUD.js';
+import LevelManager from '../systems/LevelManager.js';
 import LivesManager from '../systems/LivesManager.js';
+import PowerUpManager from '../systems/PowerUpManager.js';
 import ScoreManager from '../systems/ScoreManager.js';
 
 export default class GameScene extends Phaser.Scene {
@@ -24,21 +27,33 @@ export default class GameScene extends Phaser.Scene {
     this.arenaGraphics = null;
     this.paddle = null;
     this.ball = null;
+    this.ballManager = null;
     this.bricks = [];
     this.brickGroup = null;
     this.paddleCollider = null;
     this.brickCollider = null;
+    this.fireBallOverlap = null;
+    this.powerUpCollider = null;
     this.scoreManager = null;
     this.livesManager = null;
     this.stateManager = null;
+    this.levelManager = null;
+    this.powerUpManager = null;
     this.hud = null;
     this.keyboard = null;
+    this.levelTransitionTimer = null;
+    this.isLevelTransitioning = false;
   }
 
   create() {
     this.scoreManager = new ScoreManager();
-    this.livesManager = new LivesManager(LIVES_CONFIG.STARTING_LIVES);
+    this.livesManager = new LivesManager(
+      LIVES_CONFIG.STARTING_LIVES,
+      LIVES_CONFIG.MAX_LIVES,
+    );
     this.stateManager = new GameStateManager();
+    this.levelManager = new LevelManager();
+    this.isLevelTransitioning = false;
 
     this.physics.world.setBounds(
       ARENA_LAYOUT.LEFT,
@@ -50,10 +65,6 @@ export default class GameScene extends Phaser.Scene {
 
     this.arenaGraphics = this.drawArena();
     this.brickGroup = this.physics.add.staticGroup();
-    this.bricks = this.createBricks();
-    for (const brick of this.bricks) {
-      this.brickGroup.add(brick);
-    }
 
     const paddleY = ARENA_LAYOUT.BOTTOM - PADDLE_CONFIG.BOTTOM_OFFSET;
     this.paddle = new Paddle(this, {
@@ -80,44 +91,60 @@ export default class GameScene extends Phaser.Scene {
     ));
     this.paddle.body.setCollideWorldBounds(true, 0, 0);
 
-    this.ball = new Ball(
+    this.ballManager = new BallManager(this, this.paddle);
+    this.ball = this.ballManager.getBalls()[0];
+    this.hud = new HUD(
       this,
-      GAME_DIMENSIONS.WIDTH / 2,
-      paddleY - PADDLE_CONFIG.HEIGHT / 2 - BALL_CONFIG.RADIUS - BALL_CONFIG.PADDLE_GAP,
-      {
-        radius: BALL_CONFIG.RADIUS,
-        color: BALL_CONFIG.COLOR,
-        coreColor: BALL_CONFIG.CORE_COLOR,
-      },
+      this.scoreManager,
+      this.livesManager,
+      this.levelManager,
     );
+    this.powerUpManager = new PowerUpManager(this, {
+      paddle: this.paddle,
+      ballManager: this.ballManager,
+      livesManager: this.livesManager,
+      hud: this.hud,
+    });
 
-    this.physics.add.existing(this.ball);
-    this.ball.body.setCircle(BALL_CONFIG.RADIUS);
-    this.ball.body.setAllowGravity(false);
-    this.ball.body.setBounce(BALL_CONFIG.BOUNCE);
-    this.ball.body.setCollideWorldBounds(true, BALL_CONFIG.BOUNCE, BALL_CONFIG.BOUNCE);
-
-    this.hud = new HUD(this, this.scoreManager, this.livesManager);
-    this.keyboard = this.input.keyboard;
-    this.keyboard.on('keydown', this.handleKeyDown, this);
-
+    this.loadBricks(this.levelManager.getCurrentLevel());
     this.paddleCollider = this.physics.add.collider(
-      this.ball,
+      this.ballManager.group,
       this.paddle,
       this.handlePaddleCollision,
       undefined,
       this,
     );
     this.brickCollider = this.physics.add.collider(
-      this.ball,
+      this.ballManager.group,
       this.brickGroup,
       this.handleBrickCollision,
+      this.shouldResolveBrickCollision,
+      this,
+    );
+    this.fireBallOverlap = this.physics.add.overlap(
+      this.ballManager.group,
+      this.brickGroup,
+      this.handleFireBallBrickOverlap,
+      this.shouldFireBallOverlap,
+      this,
+    );
+    this.powerUpCollider = this.physics.add.overlap(
+      this.powerUpManager.group,
+      this.paddle,
+      this.handlePowerUpCollection,
       undefined,
       this,
     );
 
-    this.events.on(Phaser.Scenes.Events.POST_UPDATE, this.syncAttachedBall, this);
+    this.keyboard = this.input.keyboard;
+    this.keyboard.on('keydown', this.handleKeyDown, this);
+    this.events.on(Phaser.Scenes.Events.POST_UPDATE, this.syncAttachedBalls, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.cleanup, this);
+    this.hud.showMessage(
+      `LEVEL 01 · ${this.levelManager.getCurrentLevel().name} · PRESS SPACE`,
+      GAME_PALETTE.ELECTRIC_CYAN,
+      2400,
+    );
   }
 
   update() {
@@ -126,51 +153,86 @@ export default class GameScene extends Phaser.Scene {
     }
 
     this.paddle?.update();
+    this.powerUpManager?.update();
 
-    if (!this.ball || !this.paddle) {
-      return;
-    }
+    if (this.stateManager?.state === GAME_STATES.PLAYING) {
+      this.ballManager?.update();
+      this.ball = this.ballManager?.getBalls()[0] ?? null;
 
-    if (!this.ball.isLaunched) {
-      return;
-    }
-
-    if (this.ball.body.bottom >= ARENA_LAYOUT.BOTTOM) {
-      this.handleBallLost();
-      return;
-    }
-
-    this.ball.normalizeVelocity();
-  }
-
-  syncAttachedBall() {
-    if (this.ball && this.paddle && !this.ball.isLaunched) {
-      this.ball.attachAbovePaddle(this.paddle);
+      if (this.ballManager.getBalls().length === 0) {
+        this.handleAllBallsLost();
+      }
     }
   }
 
-  handlePaddleCollision() {
-    this.ball.bounceFromPaddle(this.paddle);
-  }
-
-  handleBrickCollision(_ball, brick) {
-    if (!brick.destroyOnImpact(this.brickGroup)) {
+  syncAttachedBalls() {
+    if (!this.paddle || !this.ballManager) {
       return;
     }
 
-    this.ball.flashOnImpact();
+    for (const ball of this.ballManager.getBalls()) {
+      if (!ball.isLaunched) {
+        ball.attachAbovePaddle(this.paddle);
+      }
+    }
+  }
+
+  handlePaddleCollision(paddle, ball) {
+    if (this.stateManager.state === GAME_STATES.PLAYING) {
+      ball.bounceFromPaddle(paddle);
+    }
+  }
+
+  shouldResolveBrickCollision(ball, brick) {
+    return this.stateManager.state === GAME_STATES.PLAYING
+      && !this.isLevelTransitioning
+      && !ball.isFireBall
+      && !brick.isDestroyed;
+  }
+
+  shouldFireBallOverlap(ball, brick) {
+    return this.stateManager.state === GAME_STATES.PLAYING
+      && !this.isLevelTransitioning
+      && ball.isFireBall
+      && !brick.isDestroyed;
+  }
+
+  handleBrickCollision(ball, brick) {
+    this.destroyBrick(ball, brick);
+  }
+
+  handleFireBallBrickOverlap(ball, brick) {
+    this.destroyBrick(ball, brick);
+  }
+
+  destroyBrick(ball, brick) {
+    if (this.isLevelTransitioning || !brick.destroyOnImpact(this.brickGroup)) {
+      return;
+    }
+
+    ball.flashOnImpact();
     this.bricks = this.bricks.filter((remainingBrick) => remainingBrick !== brick);
     this.scoreManager.registerBrick(brick);
+    this.powerUpManager.spawnAt(
+      brick.x,
+      brick.y,
+      this.levelManager.getCurrentLevel().powerUpDropChance,
+    );
 
-    if (this.bricks.length === 0 && this.stateManager.transition(GAME_STATES.VICTORY)) {
-      this.showResult('victory');
+    if (this.bricks.length === 0) {
+      this.beginLevelTransition();
     }
+  }
+
+  handlePowerUpCollection(paddle, powerUp) {
+    this.powerUpManager.collect(powerUp);
   }
 
   handleKeyDown(event) {
     if (event.code === 'Space' || event.key === ' ') {
       event.preventDefault();
-      if (this.stateManager.state === GAME_STATES.READY && this.ball.launch()) {
+      if (this.stateManager.state === GAME_STATES.READY
+        && this.ballManager.launchWaitingBall()) {
         this.stateManager.transition(GAME_STATES.PLAYING);
       }
       return;
@@ -182,21 +244,74 @@ export default class GameScene extends Phaser.Scene {
     }
   }
 
-  handleBallLost() {
+  handleAllBallsLost() {
     if (!this.stateManager.transition(GAME_STATES.BALL_LOST)) {
       return;
     }
 
-    this.ball.resetAbovePaddle(this.paddle);
     this.livesManager.loseLife();
-
     if (this.livesManager.remainingLives === 0) {
       this.stateManager.transition(GAME_STATES.GAME_OVER);
       this.showResult('game-over');
       return;
     }
 
+    this.ball = this.ballManager.resetToSingleBall();
     this.stateManager.transition(GAME_STATES.READY);
+    this.hud.showMessage('BALL LOST · PRESS SPACE TO RELAUNCH', GAME_PALETTE.NEON_MAGENTA);
+  }
+
+  beginLevelTransition() {
+    if (this.isLevelTransitioning || this.stateManager.state !== GAME_STATES.PLAYING) {
+      return;
+    }
+
+    if (!this.stateManager.transition(GAME_STATES.LEVEL_TRANSITION)) {
+      return;
+    }
+
+    this.isLevelTransitioning = true;
+    this.powerUpManager.clearDrops();
+    this.ballManager.freezeAll();
+    this.hud.showMessage(
+      `LEVEL ${String(this.levelManager.getCurrentNumber()).padStart(2, '0')} CLEARED`,
+      GAME_PALETTE.ELECTRIC_VIOLET,
+      LEVEL_TRANSITION_DURATION_MS,
+    );
+    this.levelTransitionTimer = this.time.delayedCall(
+      LEVEL_TRANSITION_DURATION_MS,
+      this.completeLevelTransition,
+      [],
+      this,
+    );
+  }
+
+  completeLevelTransition() {
+    this.levelTransitionTimer = null;
+    if (this.stateManager.state !== GAME_STATES.LEVEL_TRANSITION) {
+      return;
+    }
+
+    if (this.levelManager.isFinalLevel()) {
+      this.isLevelTransitioning = false;
+      this.stateManager.transition(GAME_STATES.VICTORY);
+      this.showResult('victory');
+      return;
+    }
+
+    const nextLevel = this.levelManager.advance();
+    this.ball = this.ballManager.resetToSingleBall();
+    this.ballManager.setLevelSpeed(nextLevel.initialBallSpeed);
+    this.loadBricks(nextLevel);
+    this.hud.updateLevel(nextLevel);
+    this.isLevelTransitioning = false;
+    this.stateManager.transition(GAME_STATES.READY);
+    this.ball = this.ballManager.getBalls()[0];
+    this.hud.showMessage(
+      `LEVEL ${String(nextLevel.number).padStart(2, '0')} · ${nextLevel.name} · PRESS SPACE`,
+      GAME_PALETTE.ELECTRIC_CYAN,
+      2400,
+    );
   }
 
   pauseGame() {
@@ -210,11 +325,26 @@ export default class GameScene extends Phaser.Scene {
   }
 
   showResult(outcome) {
+    this.powerUpManager.clearAll();
     this.scene.start(SCENE_KEYS.GAME_OVER, {
       outcome,
       score: this.scoreManager.score,
       lives: this.livesManager.remainingLives,
     });
+  }
+
+  loadBricks(level) {
+    for (const brick of this.bricks) {
+      if (brick.active) {
+        this.brickGroup.remove(brick, false, false);
+        brick.destroy();
+      }
+    }
+
+    this.bricks = this.createBricks(level);
+    for (const brick of this.bricks) {
+      this.brickGroup.add(brick);
+    }
   }
 
   drawArena() {
@@ -254,55 +384,65 @@ export default class GameScene extends Phaser.Scene {
     return graphics;
   }
 
-  createBricks() {
-    const {
-      ROWS,
-      COLUMNS,
-      WIDTH,
-      HEIGHT,
-      GAP_X,
-      GAP_Y,
-      TOP,
-      TYPES,
-    } = BRICK_LAYOUT;
-    const formationWidth = COLUMNS * WIDTH + (COLUMNS - 1) * GAP_X;
+  createBricks(level) {
+    const { columns, layout } = level;
+    const { WIDTH, HEIGHT, GAP_X, GAP_Y, TOP } = BRICK_LAYOUT;
+    const formationWidth = columns * WIDTH + (columns - 1) * GAP_X;
     const firstCenterX = (GAME_DIMENSIONS.WIDTH - formationWidth) / 2 + WIDTH / 2;
     const bricks = [];
 
-    for (let row = 0; row < ROWS; row += 1) {
-      for (let column = 0; column < COLUMNS; column += 1) {
-        bricks.push(
-          new Brick(
-            this,
-            firstCenterX + column * (WIDTH + GAP_X),
-            TOP + row * (HEIGHT + GAP_Y) + HEIGHT / 2,
-            {
-              row,
-              column,
-              type: TYPES[row % TYPES.length].id,
-              width: WIDTH,
-              height: HEIGHT,
-              color: TYPES[row % TYPES.length].color,
-            },
-          ),
-        );
-      }
-    }
+    layout.forEach((rowPattern, row) => {
+      [...rowPattern].forEach((symbol, column) => {
+        if (symbol === '.') {
+          return;
+        }
+
+        const type = BRICK_SYMBOLS[symbol];
+        bricks.push(new Brick(
+          this,
+          firstCenterX + column * (WIDTH + GAP_X),
+          TOP + row * (HEIGHT + GAP_Y) + HEIGHT / 2,
+          {
+            row,
+            column,
+            type: type.id,
+            width: WIDTH,
+            height: HEIGHT,
+            color: type.color,
+          },
+        ));
+      });
+    });
 
     return bricks;
   }
 
   cleanup() {
-    this.events.off(Phaser.Scenes.Events.POST_UPDATE, this.syncAttachedBall, this);
+    this.events.off(Phaser.Scenes.Events.POST_UPDATE, this.syncAttachedBalls, this);
     this.keyboard?.off('keydown', this.handleKeyDown, this);
     this.keyboard = null;
+    this.levelTransitionTimer?.remove(false);
+    this.levelTransitionTimer = null;
     this.paddleCollider?.destroy();
     this.brickCollider?.destroy();
+    this.fireBallOverlap?.destroy();
+    this.powerUpCollider?.destroy();
     this.paddleCollider = null;
     this.brickCollider = null;
+    this.fireBallOverlap = null;
+    this.powerUpCollider = null;
+
+    this.powerUpManager?.destroy();
+    this.powerUpManager = null;
+    this.ballManager?.destroy();
+    this.ballManager = null;
+    this.ball = null;
 
     for (const brick of this.bricks) {
-      brick.destroy();
+      if (brick.active) {
+        this.brickGroup?.remove(brick, false, false);
+        brick.destroy();
+      }
     }
     this.bricks = [];
     this.brickGroup?.destroy(false);
@@ -310,13 +450,12 @@ export default class GameScene extends Phaser.Scene {
 
     this.paddle?.destroy();
     this.paddle = null;
-    this.ball?.destroy();
-    this.ball = null;
     this.hud?.destroy();
     this.hud = null;
     this.scoreManager = null;
     this.livesManager = null;
     this.stateManager = null;
+    this.levelManager = null;
     this.arenaGraphics?.destroy();
     this.arenaGraphics = null;
   }

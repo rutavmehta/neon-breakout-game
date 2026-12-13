@@ -3,7 +3,8 @@
 Neon Breakout is a modern 2D browser-based brick-breaker game built with Phaser 4.
 It features a cinematic cyberpunk arcade menu, persistent audio options,
 score and lives tracking, a responsive gameplay HUD, pause controls, and
-game-over and victory screens. The game currently contains one playable level.
+game-over and victory screens. Gameplay includes five progressively challenging
+levels and collectible power-ups.
 
 ## Technology stack
 

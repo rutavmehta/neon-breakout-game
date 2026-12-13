@@ -45,24 +45,73 @@ export const BALL_CONFIG = Object.freeze({
   MIN_VERTICAL_SPEED_RATIO: 0.5,
   MAX_PADDLE_BOUNCE_ANGLE: Math.PI / 3,
   BOUNCE: 1,
+  MIN_SPEED: 320,
+  MAX_SPEED: 510,
   IMPACT_FLASH_ALPHA: 0.62,
   IMPACT_FLASH_DURATION: 70,
 });
 
 export const BRICK_LAYOUT = Object.freeze({
-  ROWS: 5,
   COLUMNS: 12,
   WIDTH: 64,
   HEIGHT: 18,
   GAP_X: 8,
   GAP_Y: 10,
-  TOP: 70,
+  TOP: 123,
+});
+
+export const BRICK_SYMBOLS = Object.freeze({
+  B: Object.freeze({ id: 'basic', color: GAME_PALETTE.ELECTRIC_CYAN }),
+  G: Object.freeze({ id: 'green', color: GAME_PALETTE.LIME_GREEN }),
+  U: Object.freeze({ id: 'blue', color: GAME_PALETTE.ELECTRIC_BLUE }),
+  P: Object.freeze({ id: 'purple', color: GAME_PALETTE.ELECTRIC_VIOLET }),
+  S: Object.freeze({ id: 'special', color: GAME_PALETTE.NEON_MAGENTA }),
+});
+
+export const LEVEL_TRANSITION_DURATION_MS = 1400;
+
+export const POWER_UP_CONFIG = Object.freeze({
+  FALL_SPEED: 150,
+  MAX_ACTIVE_BALLS: 4,
+  MULTI_BALL_COUNT: 2,
+  PADDLE_WIDTH_MULTIPLIER: 1.5,
+  SLOW_BALL_SPEED_MULTIPLIER: 0.78,
   TYPES: Object.freeze([
-    Object.freeze({ id: 'basic', color: GAME_PALETTE.ELECTRIC_CYAN }),
-    Object.freeze({ id: 'green', color: GAME_PALETTE.LIME_GREEN }),
-    Object.freeze({ id: 'blue', color: GAME_PALETTE.ELECTRIC_BLUE }),
-    Object.freeze({ id: 'purple', color: GAME_PALETTE.ELECTRIC_VIOLET }),
-    Object.freeze({ id: 'special', color: GAME_PALETTE.NEON_MAGENTA }),
+    Object.freeze({
+      id: 'wide-paddle',
+      name: 'WIDE PADDLE',
+      symbol: 'W',
+      color: GAME_PALETTE.ELECTRIC_CYAN,
+      durationMs: 12000,
+    }),
+    Object.freeze({
+      id: 'slow-ball',
+      name: 'SLOW BALL',
+      symbol: 'S',
+      color: GAME_PALETTE.ELECTRIC_BLUE,
+      durationMs: 10000,
+    }),
+    Object.freeze({
+      id: 'multi-ball',
+      name: 'MULTI BALL',
+      symbol: 'M',
+      color: GAME_PALETTE.NEON_MAGENTA,
+      durationMs: 0,
+    }),
+    Object.freeze({
+      id: 'extra-life',
+      name: 'EXTRA LIFE',
+      symbol: '+',
+      color: GAME_PALETTE.LIME_GREEN,
+      durationMs: 0,
+    }),
+    Object.freeze({
+      id: 'fire-ball',
+      name: 'FIRE BALL',
+      symbol: 'F',
+      color: GAME_PALETTE.NEON_RED,
+      durationMs: 9000,
+    }),
   ]),
 });
 
@@ -78,6 +127,7 @@ export const SCORING_CONFIG = Object.freeze({
 
 export const LIVES_CONFIG = Object.freeze({
   STARTING_LIVES: 3,
+  MAX_LIVES: 5,
 });
 
 export const GAME_STATES = Object.freeze({
@@ -86,6 +136,7 @@ export const GAME_STATES = Object.freeze({
   READY: 'ready',
   PLAYING: 'playing',
   BALL_LOST: 'ball-lost',
+  LEVEL_TRANSITION: 'level-transition',
   PAUSED: 'paused',
   GAME_OVER: 'game-over',
   VICTORY: 'victory',

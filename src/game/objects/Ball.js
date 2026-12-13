@@ -2,29 +2,29 @@ import Phaser from 'phaser';
 import { BALL_CONFIG, GAME_PALETTE, PADDLE_CONFIG } from '../config/constants.js';
 
 export default class Ball extends Phaser.GameObjects.Container {
-  constructor(scene, x, y, { radius, color, coreColor }) {
+  constructor(scene, x, y, {
+    radius,
+    color,
+    coreColor,
+    speed = BALL_CONFIG.SPEED,
+  }) {
     super(scene, x, y);
 
     this.setName('ball');
     this.radius = radius;
+    this.color = color;
+    this.coreColor = coreColor;
+    this.speed = speed;
+    this.isFireBall = false;
     this.isLaunched = false;
     this.reducedMotion = typeof window !== 'undefined'
       && typeof window.matchMedia === 'function'
       && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    const appearance = scene.add.graphics();
-    appearance.fillStyle(GAME_PALETTE.ELECTRIC_VIOLET, 0.1);
-    appearance.fillCircle(0, 0, radius + 8);
-    appearance.fillStyle(color, 0.18);
-    appearance.fillCircle(0, 0, radius + 4);
-    appearance.fillStyle(color, 0.96);
-    appearance.fillCircle(0, 0, radius);
-    appearance.fillStyle(coreColor, 0.96);
-    appearance.fillCircle(-2, -2, radius * 0.48);
-    appearance.fillStyle(0xffffff, 0.88);
-    appearance.fillCircle(-3, -3, radius * 0.22);
+    this.appearance = scene.add.graphics();
+    this.drawAppearance();
 
-    this.add(appearance);
+    this.add(this.appearance);
     this.setSize(radius * 2, radius * 2);
     scene.add.existing(this);
     this.setDepth(9);
@@ -35,14 +35,58 @@ export default class Ball extends Phaser.GameObjects.Container {
       return false;
     }
 
+    return this.launchAtAngle(Math.atan2(
+      BALL_CONFIG.INITIAL_VELOCITY_Y,
+      BALL_CONFIG.INITIAL_VELOCITY_X,
+    ));
+  }
+
+  launchAtAngle(angle) {
+    if (!this.body || this.isLaunched) {
+      return false;
+    }
+
     this.isLaunched = true;
     this.body.moves = true;
-    this.body.setVelocity(
-      BALL_CONFIG.INITIAL_VELOCITY_X,
-      BALL_CONFIG.INITIAL_VELOCITY_Y,
-    );
+    this.body.setVelocity(Math.cos(angle) * this.speed, Math.sin(angle) * this.speed);
     this.normalizeVelocity();
     return true;
+  }
+
+  setSpeed(speed) {
+    if (!Number.isFinite(speed) || speed <= 0) {
+      throw new RangeError('Ball speed must be a positive finite number.');
+    }
+
+    this.speed = speed;
+    this.normalizeVelocity();
+  }
+
+  setFireBall(active) {
+    if (this.isFireBall === active) {
+      return;
+    }
+
+    this.isFireBall = active;
+    this.drawAppearance();
+  }
+
+  drawAppearance() {
+    const color = this.isFireBall ? GAME_PALETTE.NEON_RED : this.color;
+    this.appearance.clear();
+    this.appearance.fillStyle(
+      this.isFireBall ? GAME_PALETTE.NEON_MAGENTA : GAME_PALETTE.ELECTRIC_VIOLET,
+      0.12,
+    );
+    this.appearance.fillCircle(0, 0, this.radius + 8);
+    this.appearance.fillStyle(color, 0.2);
+    this.appearance.fillCircle(0, 0, this.radius + 4);
+    this.appearance.fillStyle(color, 0.96);
+    this.appearance.fillCircle(0, 0, this.radius);
+    this.appearance.fillStyle(this.coreColor, 0.96);
+    this.appearance.fillCircle(-2, -2, this.radius * 0.48);
+    this.appearance.fillStyle(0xffffff, 0.88);
+    this.appearance.fillCircle(-3, -3, this.radius * 0.22);
   }
 
   attachAbovePaddle(paddle) {
@@ -79,11 +123,11 @@ export default class Ball extends Phaser.GameObjects.Container {
       -1,
       1,
     );
-    const maxHorizontalSpeed = BALL_CONFIG.SPEED
+    const maxHorizontalSpeed = this.speed
       * Math.sin(BALL_CONFIG.MAX_PADDLE_BOUNCE_ANGLE);
     const velocityX = hitPosition * maxHorizontalSpeed;
     const velocityY = -Math.sqrt(
-      BALL_CONFIG.SPEED ** 2 - velocityX ** 2,
+      this.speed ** 2 - velocityX ** 2,
     );
 
     this.body.setVelocity(velocityX, velocityY);
@@ -99,7 +143,7 @@ export default class Ball extends Phaser.GameObjects.Container {
     const currentSpeed = Math.hypot(x, y);
 
     if (currentSpeed === 0) {
-      this.body.setVelocity(0, -BALL_CONFIG.SPEED);
+      this.body.setVelocity(0, -this.speed);
       return;
     }
 
@@ -114,8 +158,8 @@ export default class Ball extends Phaser.GameObjects.Container {
     }
 
     this.body.setVelocity(
-      directionX * BALL_CONFIG.SPEED,
-      directionY * BALL_CONFIG.SPEED,
+      directionX * this.speed,
+      directionY * this.speed,
     );
   }
 

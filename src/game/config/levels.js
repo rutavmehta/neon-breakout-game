@@ -1,0 +1,81 @@
+const freezeLevel = (level) => Object.freeze({
+  ...level,
+  layout: Object.freeze(level.layout),
+});
+
+export const LEVELS = Object.freeze([
+  freezeLevel({
+    number: 1,
+    name: 'NEON GRID',
+    columns: 12,
+    layout: [
+      'BBBBBBBBBBBB',
+      'GGGGGGGGGGGG',
+      'UUUUUUUUUUUU',
+      'PPPPPPPPPPPP',
+      'SSSSSSSSSSSS',
+    ],
+    initialBallSpeed: 420,
+    powerUpDropChance: 0.14,
+  }),
+  freezeLevel({
+    number: 2,
+    name: 'BROKEN CIRCUIT',
+    columns: 12,
+    layout: [
+      'BBBBBBBBBBBB',
+      '.GGGGGGGGGG.',
+      'UUUUUUUUUUUU',
+      '.PPPPPPPPPP.',
+      '..SSSSSSSS..',
+    ],
+    initialBallSpeed: 438,
+    powerUpDropChance: 0.16,
+  }),
+  freezeLevel({
+    number: 3,
+    name: 'VIOLET WAVE',
+    columns: 12,
+    layout: [
+      'BB..BB..BB..',
+      'GGGGGGGGGGGG',
+      'UU.UU.UU.UU.',
+      'PPPPPPPPPPPP',
+      '.S.S.S.S.S.S',
+      'SSSSSSSSSSSS',
+    ],
+    initialBallSpeed: 456,
+    powerUpDropChance: 0.18,
+  }),
+  freezeLevel({
+    number: 4,
+    name: 'CHROME STORM',
+    columns: 12,
+    layout: [
+      'BBGGUUPPSSBB',
+      'GGBBUUSSPPGG',
+      'UUPPGGBBSSUU',
+      'PPSSBBGGUUPP',
+      'SSGGPPUUBBSS',
+      '.B.G.U.P.S..',
+    ],
+    initialBallSpeed: 474,
+    powerUpDropChance: 0.2,
+  }),
+  freezeLevel({
+    number: 5,
+    name: 'SINGULARITY',
+    columns: 12,
+    layout: [
+      'SSSSSSSSSSSS',
+      'SPPSSPPSSPPS',
+      'SUGGSSGGUUGS',
+      'SSBBSSBBSSBB',
+      '.G.U.P.S.G.U',
+      'BBBBBBBBBBBB',
+      'UUUUUUUUUUUU',
+    ],
+    initialBallSpeed: 492,
+    powerUpDropChance: 0.22,
+  }),
+]);

@@ -83,11 +83,11 @@ const MENU_MARKUP = `
           </article>
           <article class="ui-card menu-info-card">
             <span class="menu-info-card__index" aria-hidden="true">04</span>
-            <h3>KEEP THE RALLY GOING</h3>
-            <p>The ball rebounds from the side walls, ceiling, paddle, and bricks. A missed ball costs one life and returns above the paddle.</p>
+            <h3>POWER UP</h3>
+            <p>Collect falling drops for a wider paddle, slower or fire ball, extra balls, or another life. Clear each level to face the next layout.</p>
           </article>
         </div>
-        <p class="menu-scope-note"><span class="ui-badge ui-badge--accent">QUICK TIP</span> Press <kbd>ESC</kbd> or <kbd>P</kbd> to pause during a run.</p>
+        <p class="menu-scope-note"><span class="ui-badge ui-badge--accent">QUICK TIP</span> Keep the rally going: a missed ball costs one life. Press <kbd>ESC</kbd> or <kbd>P</kbd> to pause.</p>
         <footer class="menu-screen__footer">
           <button class="ui-button ui-button--secondary menu-action" type="button" data-action="main-menu">BACK TO ARCADE</button>
         </footer>
