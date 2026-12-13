@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { GAME_PALETTE } from '../config/constants.js';
 
 export default class Brick extends Phaser.GameObjects.Container {
   constructor(scene, x, y, { row, column, width, height, color }) {
@@ -20,7 +21,7 @@ export default class Brick extends Phaser.GameObjects.Container {
     appearance.strokeRoundedRect(-width / 2, -height / 2, width, height, 4);
     appearance.fillStyle(color, 0.72);
     appearance.fillRoundedRect(-width / 2 + 3, -height / 2 + 2, width - 6, 2, 1);
-    appearance.fillStyle(0x080b14, 0.22);
+    appearance.fillStyle(GAME_PALETTE.BACKGROUND, 0.22);
     appearance.fillRoundedRect(-width / 2 + 3, height / 2 - 5, width - 6, 2, 1);
 
     this.add(appearance);

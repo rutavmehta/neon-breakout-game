@@ -44,6 +44,15 @@
     padding-inline: var(--space-4);
   }
 
+  .ui-button--small {
+    min-height: 2.75rem;
+  }
+
+  .ui-button--icon {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+
   .ui-modal-backdrop {
     padding: var(--space-3);
   }

@@ -4,6 +4,7 @@ import {
   BALL_CONFIG,
   BRICK_LAYOUT,
   GAME_DIMENSIONS,
+  GAME_PALETTE,
   PADDLE_CONFIG,
   SCENE_KEYS,
 } from '../config/constants.js';
@@ -144,32 +145,32 @@ export default class GameScene extends Phaser.Scene {
     const width = RIGHT - LEFT;
     const height = BOTTOM - TOP;
 
-    graphics.fillStyle(0x080611, 1);
+    graphics.fillStyle(GAME_PALETTE.BACKGROUND, 1);
     graphics.fillRect(0, 0, GAME_DIMENSIONS.WIDTH, GAME_DIMENSIONS.HEIGHT);
-    graphics.fillStyle(0x31104f, 0.18);
+    graphics.fillStyle(GAME_PALETTE.ELECTRIC_VIOLET, 0.12);
     graphics.fillCircle(GAME_DIMENSIONS.WIDTH / 2, TOP + 110, 270);
-    graphics.fillStyle(0x111027, 0.52);
+    graphics.fillStyle(GAME_PALETTE.CHARCOAL, 0.8);
     graphics.fillRoundedRect(LEFT, TOP, width, height, CORNER_RADIUS);
 
-    graphics.lineStyle(8, 0x8b5cf6, 0.06);
+    graphics.lineStyle(8, GAME_PALETTE.ELECTRIC_VIOLET, 0.06);
     graphics.strokeRoundedRect(LEFT, TOP, width, height, CORNER_RADIUS);
-    graphics.lineStyle(1, 0x704c9f, 0.7);
+    graphics.lineStyle(1, GAME_PALETTE.ELECTRIC_VIOLET, 0.7);
     graphics.strokeRoundedRect(LEFT, TOP, width, height, CORNER_RADIUS);
-    graphics.lineStyle(1, 0xec4899, 0.5);
+    graphics.lineStyle(1, GAME_PALETTE.NEON_MAGENTA, 0.5);
     graphics.strokeRoundedRect(LEFT + 6, TOP + 6, width - 12, height - 12, CORNER_RADIUS - 4);
 
-    graphics.lineStyle(6, 0xec4899, 0.08);
+    graphics.lineStyle(6, GAME_PALETTE.NEON_MAGENTA, 0.08);
     graphics.lineBetween(LEFT + 2, TOP + 22, LEFT + 2, BOTTOM - 18);
-    graphics.lineStyle(1.5, 0xec4899, 0.82);
+    graphics.lineStyle(1.5, GAME_PALETTE.NEON_MAGENTA, 0.82);
     graphics.lineBetween(LEFT + 2, TOP + 22, LEFT + 2, BOTTOM - 18);
-    graphics.lineStyle(6, 0x00e5ff, 0.07);
+    graphics.lineStyle(6, GAME_PALETTE.ELECTRIC_CYAN, 0.07);
     graphics.lineBetween(RIGHT - 2, TOP + 22, RIGHT - 2, BOTTOM - 18);
-    graphics.lineStyle(1.5, 0x00e5ff, 0.74);
+    graphics.lineStyle(1.5, GAME_PALETTE.ELECTRIC_CYAN, 0.74);
     graphics.lineBetween(RIGHT - 2, TOP + 22, RIGHT - 2, BOTTOM - 18);
 
-    graphics.lineStyle(1, 0x574076, 0.36);
+    graphics.lineStyle(1, GAME_PALETTE.ELECTRIC_VIOLET, 0.3);
     graphics.lineBetween(LEFT + 14, TOP + 46, RIGHT - 14, TOP + 46);
-    graphics.lineStyle(1, 0x8b5cf6, 0.42);
+    graphics.lineStyle(1, GAME_PALETTE.NEON_PURPLE, 0.42);
     graphics.lineBetween(LEFT + 14, BOTTOM - 25, RIGHT - 14, BOTTOM - 25);
 
     return graphics;

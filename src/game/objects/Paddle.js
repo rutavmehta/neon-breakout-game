@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { GAME_PALETTE } from '../config/constants.js';
 
 export default class Paddle extends Phaser.GameObjects.Container {
   constructor(scene, { x, y, minX, maxX, width, height, speed, wallInset, color }) {
@@ -21,20 +22,20 @@ export default class Paddle extends Phaser.GameObjects.Container {
     const glow = scene.add.graphics();
     glow.fillStyle(color, 0.08);
     glow.fillRoundedRect(-width / 2 - 9, -height / 2 - 7, width + 18, height + 14, 11);
-    glow.fillStyle(0x8b5cf6, 0.12);
+    glow.fillStyle(GAME_PALETTE.ELECTRIC_VIOLET, 0.1);
     glow.fillRoundedRect(-width / 2 - 4, -height / 2 - 3, width + 8, height + 6, 8);
 
     const body = scene.add.graphics();
-    body.fillStyle(0x111027, 0.98);
+    body.fillStyle(GAME_PALETTE.CHARCOAL, 0.98);
     body.fillRoundedRect(-width / 2, -height / 2, width, height, 6);
     body.lineStyle(1.5, color, 0.95);
     body.strokeRoundedRect(-width / 2, -height / 2, width, height, 6);
-    body.lineStyle(2, 0xa6faff, 0.66);
+    body.lineStyle(2, GAME_PALETTE.CORE_CYAN, 0.66);
     body.beginPath();
     body.moveTo(-width / 2 + 13, -height / 2 + 2);
     body.lineTo(width / 2 - 13, -height / 2 + 2);
     body.strokePath();
-    body.fillStyle(0x8b5cf6, 0.72);
+    body.fillStyle(GAME_PALETTE.ELECTRIC_VIOLET, 0.72);
     body.fillRoundedRect(-width / 2 + 10, height / 2 - 4, width - 20, 2, 1);
 
     this.add([glow, body]);

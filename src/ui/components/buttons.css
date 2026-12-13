@@ -1,12 +1,12 @@
 .ui-button {
   display: inline-flex;
-  min-height: 2.75rem;
+  min-height: 2.875rem;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-5);
   border: var(--border-width) solid transparent;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--color-text-primary);
   font: inherit;
@@ -49,25 +49,26 @@
 }
 
 .ui-button--primary {
-  border-color: var(--color-accent-cyan);
-  background: var(--color-accent-cyan);
-  color: var(--color-background-primary);
+  border-color: var(--color-accent-purple);
+  background: var(--color-accent-purple);
+  color: var(--color-text-primary);
 }
 
 .ui-button--primary:hover:not(:disabled, [aria-disabled='true']) {
-  border-color: #54efff;
-  background: #54efff;
+  border-color: var(--color-accent-violet);
+  background: var(--color-accent-violet);
 }
 
 .ui-button--secondary {
   border-color: var(--border-color-strong);
-  background: var(--color-background-tertiary);
+  background: rgb(25 11 41 / 78%);
   color: var(--color-text-primary);
 }
 
 .ui-button--secondary:hover:not(:disabled, [aria-disabled='true']) {
   border-color: var(--border-color-accent);
-  background: #192437;
+  background: rgb(160 32 240 / 16%);
+  color: var(--color-accent-cyan);
 }
 
 .ui-button--quiet {
@@ -75,7 +76,7 @@
 }
 
 .ui-button--quiet:hover:not(:disabled, [aria-disabled='true']) {
-  background: rgb(148 163 184 / 10%);
+  background: rgb(160 32 240 / 12%);
   color: var(--color-text-primary);
 }
 
@@ -95,7 +96,7 @@
 }
 
 .ui-button--small {
-  min-height: 2.25rem;
+  min-height: 2.75rem;
   padding: var(--space-2) var(--space-4);
   font-size: var(--font-size-small);
 }

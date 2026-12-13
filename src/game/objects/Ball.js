@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { BALL_CONFIG, PADDLE_CONFIG } from '../config/constants.js';
+import { BALL_CONFIG, GAME_PALETTE, PADDLE_CONFIG } from '../config/constants.js';
 
 export default class Ball extends Phaser.GameObjects.Container {
   constructor(scene, x, y, { radius, color, coreColor }) {
@@ -16,7 +16,7 @@ export default class Ball extends Phaser.GameObjects.Container {
       && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     const appearance = scene.add.graphics();
-    appearance.fillStyle(0x8b5cf6, 0.12);
+    appearance.fillStyle(GAME_PALETTE.ELECTRIC_VIOLET, 0.1);
     appearance.fillCircle(0, 0, radius + 8);
     appearance.fillStyle(color, 0.18);
     appearance.fillCircle(0, 0, radius + 4);

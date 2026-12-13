@@ -24,7 +24,7 @@ export default class MainMenuScene extends Phaser.Scene {
       onAction: (action) => this.handleAction(action),
       onSettingsChange: (settings) => this.handleSettingsChange(settings),
     });
-    this.menuView.showScreen('main', false);
+    this.menuView.showScreen('main');
 
     try {
       this.settings = loadMenuSettings();
