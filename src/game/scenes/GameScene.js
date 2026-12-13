@@ -5,12 +5,18 @@ import {
   BRICK_LAYOUT,
   GAME_DIMENSIONS,
   GAME_PALETTE,
+  GAME_STATES,
+  LIVES_CONFIG,
   PADDLE_CONFIG,
   SCENE_KEYS,
 } from '../config/constants.js';
 import Ball from '../objects/Ball.js';
 import Brick from '../objects/Brick.js';
 import Paddle from '../objects/Paddle.js';
+import GameStateManager from '../systems/GameStateManager.js';
+import HUD from '../systems/HUD.js';
+import LivesManager from '../systems/LivesManager.js';
+import ScoreManager from '../systems/ScoreManager.js';
 
 export default class GameScene extends Phaser.Scene {
   constructor() {
@@ -22,9 +28,18 @@ export default class GameScene extends Phaser.Scene {
     this.brickGroup = null;
     this.paddleCollider = null;
     this.brickCollider = null;
+    this.scoreManager = null;
+    this.livesManager = null;
+    this.stateManager = null;
+    this.hud = null;
+    this.keyboard = null;
   }
 
   create() {
+    this.scoreManager = new ScoreManager();
+    this.livesManager = new LivesManager(LIVES_CONFIG.STARTING_LIVES);
+    this.stateManager = new GameStateManager();
+
     this.physics.world.setBounds(
       ARENA_LAYOUT.LEFT,
       ARENA_LAYOUT.TOP,
@@ -82,6 +97,10 @@ export default class GameScene extends Phaser.Scene {
     this.ball.body.setBounce(BALL_CONFIG.BOUNCE);
     this.ball.body.setCollideWorldBounds(true, BALL_CONFIG.BOUNCE, BALL_CONFIG.BOUNCE);
 
+    this.hud = new HUD(this, this.scoreManager, this.livesManager);
+    this.keyboard = this.input.keyboard;
+    this.keyboard.on('keydown', this.handleKeyDown, this);
+
     this.paddleCollider = this.physics.add.collider(
       this.ball,
       this.paddle,
@@ -102,6 +121,10 @@ export default class GameScene extends Phaser.Scene {
   }
 
   update() {
+    if (this.stateManager?.state === GAME_STATES.PAUSED) {
+      return;
+    }
+
     this.paddle?.update();
 
     if (!this.ball || !this.paddle) {
@@ -113,7 +136,7 @@ export default class GameScene extends Phaser.Scene {
     }
 
     if (this.ball.body.bottom >= ARENA_LAYOUT.BOTTOM) {
-      this.ball.resetAbovePaddle(this.paddle);
+      this.handleBallLost();
       return;
     }
 
@@ -137,6 +160,61 @@ export default class GameScene extends Phaser.Scene {
 
     this.ball.flashOnImpact();
     this.bricks = this.bricks.filter((remainingBrick) => remainingBrick !== brick);
+    this.scoreManager.registerBrick(brick);
+
+    if (this.bricks.length === 0 && this.stateManager.transition(GAME_STATES.VICTORY)) {
+      this.showResult('victory');
+    }
+  }
+
+  handleKeyDown(event) {
+    if (event.code === 'Space' || event.key === ' ') {
+      event.preventDefault();
+      if (this.stateManager.state === GAME_STATES.READY && this.ball.launch()) {
+        this.stateManager.transition(GAME_STATES.PLAYING);
+      }
+      return;
+    }
+
+    if (event.code === 'Escape' || event.code === 'KeyP') {
+      event.preventDefault();
+      this.pauseGame();
+    }
+  }
+
+  handleBallLost() {
+    if (!this.stateManager.transition(GAME_STATES.BALL_LOST)) {
+      return;
+    }
+
+    this.ball.resetAbovePaddle(this.paddle);
+    this.livesManager.loseLife();
+
+    if (this.livesManager.remainingLives === 0) {
+      this.stateManager.transition(GAME_STATES.GAME_OVER);
+      this.showResult('game-over');
+      return;
+    }
+
+    this.stateManager.transition(GAME_STATES.READY);
+  }
+
+  pauseGame() {
+    if (!this.stateManager.pause()) {
+      return;
+    }
+
+    this.paddle.stopMovement();
+    this.scene.launch(SCENE_KEYS.PAUSE, { gameSceneKey: SCENE_KEYS.GAME });
+    this.scene.pause(SCENE_KEYS.GAME);
+  }
+
+  showResult(outcome) {
+    this.scene.start(SCENE_KEYS.GAME_OVER, {
+      outcome,
+      score: this.scoreManager.score,
+      lives: this.livesManager.remainingLives,
+    });
   }
 
   drawArena() {
@@ -185,7 +263,7 @@ export default class GameScene extends Phaser.Scene {
       GAP_X,
       GAP_Y,
       TOP,
-      COLORS,
+      TYPES,
     } = BRICK_LAYOUT;
     const formationWidth = COLUMNS * WIDTH + (COLUMNS - 1) * GAP_X;
     const firstCenterX = (GAME_DIMENSIONS.WIDTH - formationWidth) / 2 + WIDTH / 2;
@@ -201,9 +279,10 @@ export default class GameScene extends Phaser.Scene {
             {
               row,
               column,
+              type: TYPES[row % TYPES.length].id,
               width: WIDTH,
               height: HEIGHT,
-              color: COLORS[row % COLORS.length],
+              color: TYPES[row % TYPES.length].color,
             },
           ),
         );
@@ -215,6 +294,8 @@ export default class GameScene extends Phaser.Scene {
 
   cleanup() {
     this.events.off(Phaser.Scenes.Events.POST_UPDATE, this.syncAttachedBall, this);
+    this.keyboard?.off('keydown', this.handleKeyDown, this);
+    this.keyboard = null;
     this.paddleCollider?.destroy();
     this.brickCollider?.destroy();
     this.paddleCollider = null;
@@ -231,6 +312,11 @@ export default class GameScene extends Phaser.Scene {
     this.paddle = null;
     this.ball?.destroy();
     this.ball = null;
+    this.hud?.destroy();
+    this.hud = null;
+    this.scoreManager = null;
+    this.livesManager = null;
+    this.stateManager = null;
     this.arenaGraphics?.destroy();
     this.arenaGraphics = null;
   }

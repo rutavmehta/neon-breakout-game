@@ -64,6 +64,10 @@ export default class Paddle extends Phaser.GameObjects.Container {
     this.body.setVelocityX(direction * this.speed);
   }
 
+  stopMovement() {
+    this.body?.setVelocityX(0);
+  }
+
   destroy(fromScene) {
     if (this.keyboard && this.keys) {
       for (const key of Object.values(this.keys)) {

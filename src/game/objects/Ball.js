@@ -7,9 +7,6 @@ export default class Ball extends Phaser.GameObjects.Container {
 
     this.setName('ball');
     this.radius = radius;
-    this.keyboard = scene.input.keyboard;
-    this.launchKey = this.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
-    this.launchKey.on('down', this.launch, this);
     this.isLaunched = false;
     this.reducedMotion = typeof window !== 'undefined'
       && typeof window.matchMedia === 'function'
@@ -138,17 +135,10 @@ export default class Ball extends Phaser.GameObjects.Container {
   }
 
   destroy(fromScene) {
-    if (this.launchKey && this.keyboard) {
-      this.launchKey.off('down', this.launch, this);
-      this.keyboard.removeKey(this.launchKey, true, true);
-    }
-
     if (this.scene) {
       this.scene.tweens.killTweensOf(this);
     }
 
-    this.launchKey = null;
-    this.keyboard = null;
     super.destroy(fromScene);
   }
 }

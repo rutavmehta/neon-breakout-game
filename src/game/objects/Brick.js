@@ -2,11 +2,12 @@ import Phaser from 'phaser';
 import { GAME_PALETTE } from '../config/constants.js';
 
 export default class Brick extends Phaser.GameObjects.Container {
-  constructor(scene, x, y, { row, column, width, height, color }) {
+  constructor(scene, x, y, { row, column, type, width, height, color }) {
     super(scene, x, y);
 
     this.row = row;
     this.column = column;
+    this.type = type;
     this.width = width;
     this.height = height;
     this.isDestroyed = false;

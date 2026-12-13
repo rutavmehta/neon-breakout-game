@@ -9,6 +9,7 @@ export const GAME_PALETTE = Object.freeze({
   MIDNIGHT_PURPLE: 0x190b29,
   NEON_PURPLE: 0x7800d8,
   ELECTRIC_VIOLET: 0xa020f0,
+  ELECTRIC_BLUE: 0x287bff,
   NEON_MAGENTA: 0xff36d1,
   ELECTRIC_CYAN: 0x00f5e9,
   LIME_GREEN: 0xb8ff35,
@@ -56,13 +57,27 @@ export const BRICK_LAYOUT = Object.freeze({
   GAP_X: 8,
   GAP_Y: 10,
   TOP: 70,
-  COLORS: Object.freeze([
-    GAME_PALETTE.ELECTRIC_CYAN,
-    GAME_PALETTE.ELECTRIC_VIOLET,
-    GAME_PALETTE.NEON_PURPLE,
-    GAME_PALETTE.NEON_MAGENTA,
-    GAME_PALETTE.LIME_GREEN,
+  TYPES: Object.freeze([
+    Object.freeze({ id: 'basic', color: GAME_PALETTE.ELECTRIC_CYAN }),
+    Object.freeze({ id: 'green', color: GAME_PALETTE.LIME_GREEN }),
+    Object.freeze({ id: 'blue', color: GAME_PALETTE.ELECTRIC_BLUE }),
+    Object.freeze({ id: 'purple', color: GAME_PALETTE.ELECTRIC_VIOLET }),
+    Object.freeze({ id: 'special', color: GAME_PALETTE.NEON_MAGENTA }),
   ]),
+});
+
+export const SCORING_CONFIG = Object.freeze({
+  BRICK_POINTS: Object.freeze({
+    basic: 10,
+    green: 20,
+    blue: 30,
+    purple: 40,
+    special: 50,
+  }),
+});
+
+export const LIVES_CONFIG = Object.freeze({
+  STARTING_LIVES: 3,
 });
 
 export const GAME_STATES = Object.freeze({
@@ -70,8 +85,10 @@ export const GAME_STATES = Object.freeze({
   MENU: 'menu',
   READY: 'ready',
   PLAYING: 'playing',
+  BALL_LOST: 'ball-lost',
   PAUSED: 'paused',
   GAME_OVER: 'game-over',
+  VICTORY: 'victory',
 });
 
 export const SCENE_KEYS = Object.freeze({
