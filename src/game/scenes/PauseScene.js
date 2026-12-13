@@ -5,16 +5,23 @@ import {
   GAME_STATES,
   SCENE_KEYS,
 } from '../config/constants.js';
+import { prefersReducedMotion } from '../utils/motion.js';
 
 export default class PauseScene extends Phaser.Scene {
   constructor() {
     super(SCENE_KEYS.PAUSE);
     this.actions = [];
     this.selectedIndex = 0;
+    this.panelObjects = [];
+    this.lastAnimatedSelection = -1;
+    this.reducedMotion = false;
   }
 
   create({ gameSceneKey = SCENE_KEYS.GAME } = {}) {
     this.gameSceneKey = gameSceneKey;
+    this.reducedMotion = prefersReducedMotion();
+    this.panelObjects = [];
+    this.lastAnimatedSelection = -1;
     this.actions = [
       { label: 'RESUME', color: GAME_PALETTE.ELECTRIC_CYAN, run: () => this.resumeGame() },
       { label: 'RESTART', color: GAME_PALETTE.ELECTRIC_VIOLET, run: () => this.restartGame() },
@@ -22,6 +29,7 @@ export default class PauseScene extends Phaser.Scene {
     ];
 
     const graphics = this.add.graphics().setDepth(100);
+    this.panelObjects.push(graphics);
     graphics.fillStyle(GAME_PALETTE.BACKGROUND, 0.84);
     graphics.fillRect(0, 0, GAME_DIMENSIONS.WIDTH, GAME_DIMENSIONS.HEIGHT);
     graphics.fillStyle(GAME_PALETTE.MIDNIGHT_PURPLE, 0.96);
@@ -31,17 +39,19 @@ export default class PauseScene extends Phaser.Scene {
     graphics.lineStyle(1, GAME_PALETTE.ELECTRIC_CYAN, 0.36);
     graphics.lineBetween(344, 178, 616, 178);
 
-    this.add.text(GAME_DIMENSIONS.WIDTH / 2, 148, 'SYSTEM PAUSED', {
+    const title = this.add.text(GAME_DIMENSIONS.WIDTH / 2, 148, 'SYSTEM PAUSED', {
       color: '#cafffb',
       fontFamily: 'Orbitron, Bahnschrift, sans-serif',
       fontSize: '25px',
       fontStyle: 'bold',
       letterSpacing: 2,
     }).setOrigin(0.5).setDepth(101);
+    this.panelObjects.push(title);
 
     this.actions.forEach((action, index) => {
       this.createButton(action, 230 + index * 64);
     });
+    this.animatePanelEntrance();
 
     this.input.keyboard.on('keydown', this.handleKeyDown, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.cleanup, this);
@@ -65,6 +75,7 @@ export default class PauseScene extends Phaser.Scene {
     label.on('pointerdown', action.run);
     action.graphics = graphics;
     action.labelObject = label;
+    this.panelObjects.push(graphics, label);
     this.drawButton(action, index === this.selectedIndex);
   }
 
@@ -78,7 +89,38 @@ export default class PauseScene extends Phaser.Scene {
 
   updateSelection() {
     this.actions.forEach((action, index) => {
-      this.drawButton(action, index === this.selectedIndex);
+      const selected = index === this.selectedIndex;
+      this.drawButton(action, selected);
+      if (selected && !this.reducedMotion && this.lastAnimatedSelection !== index) {
+        this.lastAnimatedSelection = index;
+        this.tweens.killTweensOf(action.labelObject);
+        action.labelObject.setScale(1);
+        this.tweens.add({
+          targets: action.labelObject,
+          scaleX: 1.04,
+          scaleY: 1.04,
+          duration: 110,
+          ease: 'Quad.Out',
+          yoyo: true,
+        });
+      }
+    });
+  }
+
+  animatePanelEntrance() {
+    if (this.reducedMotion) {
+      return;
+    }
+
+    for (const object of this.panelObjects) {
+      object.setAlpha(0);
+    }
+
+    this.tweens.add({
+      targets: this.panelObjects,
+      alpha: 1,
+      duration: 220,
+      ease: 'Quad.Out',
     });
   }
 
@@ -128,5 +170,8 @@ export default class PauseScene extends Phaser.Scene {
 
   cleanup() {
     this.input.keyboard.off('keydown', this.handleKeyDown, this);
+    this.panelObjects = [];
+    this.actions = [];
+    this.lastAnimatedSelection = -1;
   }
 }

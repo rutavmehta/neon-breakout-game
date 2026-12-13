@@ -8,9 +8,10 @@ import {
 import Ball from '../objects/Ball.js';
 
 export default class BallManager {
-  constructor(scene, paddle) {
+  constructor(scene, paddle, effectsManager = null) {
     this.scene = scene;
     this.paddle = paddle;
+    this.effectsManager = effectsManager;
     this.balls = [];
     this.baseSpeed = BALL_CONFIG.SPEED;
     this.speedMultiplier = 1;
@@ -32,9 +33,10 @@ export default class BallManager {
     ball.body.setCircle(BALL_CONFIG.RADIUS);
     ball.body.setAllowGravity(false);
     ball.body.setBounce(BALL_CONFIG.BOUNCE);
-    ball.body.setCollideWorldBounds(true, BALL_CONFIG.BOUNCE, BALL_CONFIG.BOUNCE);
+    ball.body.setCollideWorldBounds(true, BALL_CONFIG.BOUNCE, BALL_CONFIG.BOUNCE, true);
     this.balls.push(ball);
     ball.setFireBall(this.fireBallActive);
+    this.effectsManager?.attachBall(ball);
     return ball;
   }
 
@@ -85,12 +87,17 @@ export default class BallManager {
     this.fireBallActive = active;
     for (const ball of this.getBalls()) {
       ball.setFireBall(active);
+      this.effectsManager?.setBallFire(ball, active);
     }
   }
 
   launchWaitingBall() {
     const ball = this.getBalls().find((candidate) => !candidate.isLaunched);
-    return ball?.launch() ?? false;
+    const launched = ball?.launch() ?? false;
+    if (launched) {
+      this.effectsManager?.onBallLaunched(ball);
+    }
+    return launched;
   }
 
   addExtraBalls(count) {
@@ -114,7 +121,10 @@ export default class BallManager {
     for (let index = 0; index < numberToAdd; index += 1) {
       const direction = index % 2 === 0 ? 1 : -1;
       const angle = sourceAngle + direction * (0.28 + Math.floor(index / 2) * 0.18);
-      this.createBall(source.x, source.y).launchAtAngle(angle);
+      const ball = this.createBall(source.x, source.y);
+      if (ball.launchAtAngle(angle)) {
+        this.effectsManager?.onBallLaunched(ball);
+      }
     }
 
     return numberToAdd;
@@ -127,6 +137,7 @@ export default class BallManager {
     }
 
     this.balls.splice(index, 1);
+    this.effectsManager?.removeBall(ball);
     if (this.group?.children?.entries) {
       this.group.remove(ball, false, false);
     }
@@ -146,6 +157,7 @@ export default class BallManager {
     for (const ball of this.getBalls()) {
       ball.body.moves = false;
       ball.body.setVelocity(0, 0);
+      this.effectsManager?.stopBallTrail(ball);
     }
   }
 
@@ -169,5 +181,6 @@ export default class BallManager {
     this.group = null;
     this.scene = null;
     this.paddle = null;
+    this.effectsManager = null;
   }
 }

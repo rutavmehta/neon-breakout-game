@@ -1,4 +1,5 @@
 import { GAME_DIMENSIONS, GAME_PALETTE } from '../config/constants.js';
+import { prefersReducedMotion } from '../utils/motion.js';
 
 export default class HUD {
   constructor(scene, scoreManager, livesManager, levelManager) {
@@ -12,6 +13,11 @@ export default class HUD {
     this.textElements = [];
     this.textScale = 1;
     this.compact = false;
+    this.reducedMotion = prefersReducedMotion();
+    this.lastScore = scoreManager.score;
+    this.lastLives = livesManager.remainingLives;
+    this.lastLevelNumber = levelManager.getCurrentLevel().number;
+    this.lastPowerUpIndicator = '';
 
     const panels = [
       { x: 178, width: 184, label: 'SCORE', accent: GAME_PALETTE.ELECTRIC_CYAN },
@@ -107,16 +113,47 @@ export default class HUD {
   }
 
   updateScore(score) {
+    const changed = score !== this.lastScore;
+    this.lastScore = score;
     this.scoreText?.setText(String(score).padStart(6, '0'));
+    if (changed) {
+      this.pulseText(this.scoreText);
+    }
   }
 
   updateLives(lives) {
+    const changed = lives !== this.lastLives;
+    this.lastLives = lives;
     this.livesText?.setText(String(lives).padStart(2, '0'));
+    if (changed) {
+      this.pulseText(this.livesText);
+    }
   }
 
   updateLevel(level) {
+    const changed = level.number !== this.lastLevelNumber;
+    this.lastLevelNumber = level.number;
     const prefix = this.compact ? 'LVL' : 'LEVEL';
     this.levelText?.setText(`${prefix} ${String(level.number).padStart(2, '0')}`);
+    if (changed) {
+      this.pulseText(this.levelText);
+    }
+  }
+
+  pulseText(text) {
+    if (this.reducedMotion || !text || !this.scene) {
+      return;
+    }
+
+    this.scene.tweens.killTweensOf(text);
+    this.scene.tweens.add({
+      targets: text,
+      scaleX: this.textScale * 1.12,
+      scaleY: this.textScale * 1.12,
+      duration: 90,
+      ease: 'Quad.Out',
+      yoyo: true,
+    });
   }
 
   updatePowerUps(effects) {
@@ -127,8 +164,16 @@ export default class HUD {
     const indicator = effects
       .map(({ name, remainingSeconds }) => `${name} ${remainingSeconds}s`)
       .join('  ·  ');
+    if (indicator === this.lastPowerUpIndicator) {
+      return;
+    }
+
+    this.lastPowerUpIndicator = indicator;
     this.powerUpText.setText(indicator);
     this.powerUpText.setVisible(Boolean(indicator));
+    if (indicator) {
+      this.pulseText(this.powerUpText);
+    }
   }
 
   showMessage(
@@ -145,6 +190,8 @@ export default class HUD {
       : (this.compact ? 900 : 570);
     const messageHeight = isTopMessage ? 34 : 56;
     this.currentMessage = { message, color, durationMs, placement };
+    this.scene.tweens.killTweensOf(this.messageText);
+    this.scene.tweens.killTweensOf(this.messageGraphics);
     this.messageText.setText(message);
     this.messageText.setFontSize(isTopMessage
       ? (this.compact ? '8px' : '14px')
@@ -171,11 +218,40 @@ export default class HUD {
       8,
     );
     this.messageGraphics.setVisible(true);
+    if (!this.reducedMotion) {
+      this.messageText.setAlpha(0);
+      this.messageGraphics.setAlpha(0);
+      this.scene.tweens.add({
+        targets: [this.messageText, this.messageGraphics],
+        alpha: 1,
+        duration: 160,
+        ease: 'Quad.Out',
+      });
+    } else {
+      this.messageText.setAlpha(1);
+      this.messageGraphics.setAlpha(1);
+    }
+
     this.messageTimer = this.scene.time.delayedCall(durationMs, () => {
-      this.messageText.setVisible(false);
-      this.messageGraphics.setVisible(false);
-      this.messageTimer = null;
-      this.currentMessage = null;
+      const hideMessage = () => {
+        this.messageText.setVisible(false);
+        this.messageGraphics.setVisible(false);
+        this.messageTimer = null;
+        this.currentMessage = null;
+      };
+
+      if (this.reducedMotion) {
+        hideMessage();
+        return;
+      }
+
+      this.scene.tweens.add({
+        targets: [this.messageText, this.messageGraphics],
+        alpha: 0,
+        duration: 140,
+        ease: 'Quad.In',
+        onComplete: hideMessage,
+      });
     });
   }
 
@@ -184,6 +260,12 @@ export default class HUD {
     this.unsubscribeLives?.();
     this.scene.scale.off('resize', this.updateResponsiveLayout, this);
     this.messageTimer?.remove(false);
+    this.scene.tweens.killTweensOf(this.messageText);
+    this.scene.tweens.killTweensOf(this.messageGraphics);
+    this.scene.tweens.killTweensOf(this.scoreText);
+    this.scene.tweens.killTweensOf(this.livesText);
+    this.scene.tweens.killTweensOf(this.levelText);
+    this.scene.tweens.killTweensOf(this.powerUpText);
     this.container.destroy(true);
     this.scene = null;
     this.scoreManager = null;

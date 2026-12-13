@@ -14,6 +14,7 @@ import {
 import Brick from '../objects/Brick.js';
 import Paddle from '../objects/Paddle.js';
 import BallManager from '../systems/BallManager.js';
+import EffectsManager from '../systems/EffectsManager.js';
 import GameStateManager from '../systems/GameStateManager.js';
 import HUD from '../systems/HUD.js';
 import LevelManager from '../systems/LevelManager.js';
@@ -28,6 +29,7 @@ export default class GameScene extends Phaser.Scene {
     this.paddle = null;
     this.ball = null;
     this.ballManager = null;
+    this.effectsManager = null;
     this.bricks = [];
     this.brickGroup = null;
     this.paddleCollider = null;
@@ -54,6 +56,7 @@ export default class GameScene extends Phaser.Scene {
     this.stateManager = new GameStateManager();
     this.levelManager = new LevelManager();
     this.isLevelTransitioning = false;
+    this.effectsManager = new EffectsManager(this);
 
     this.physics.world.setBounds(
       ARENA_LAYOUT.LEFT,
@@ -77,6 +80,7 @@ export default class GameScene extends Phaser.Scene {
       speed: PADDLE_CONFIG.MOVE_SPEED,
       wallInset: PADDLE_CONFIG.WALL_INSET,
       color: PADDLE_CONFIG.COLOR,
+      effectsManager: this.effectsManager,
     });
 
     this.physics.add.existing(this.paddle);
@@ -91,7 +95,7 @@ export default class GameScene extends Phaser.Scene {
     ));
     this.paddle.body.setCollideWorldBounds(true, 0, 0);
 
-    this.ballManager = new BallManager(this, this.paddle);
+    this.ballManager = new BallManager(this, this.paddle, this.effectsManager);
     this.ball = this.ballManager.getBalls()[0];
     this.hud = new HUD(
       this,
@@ -104,6 +108,7 @@ export default class GameScene extends Phaser.Scene {
       ballManager: this.ballManager,
       livesManager: this.livesManager,
       hud: this.hud,
+      effectsManager: this.effectsManager,
     });
 
     this.loadBricks(this.levelManager.getCurrentLevel());
@@ -135,6 +140,7 @@ export default class GameScene extends Phaser.Scene {
       undefined,
       this,
     );
+    this.physics.world.on('worldbounds', this.handleWorldBounds, this);
 
     this.keyboard = this.input.keyboard;
     this.keyboard.on('keydown', this.handleKeyDown, this);
@@ -180,6 +186,14 @@ export default class GameScene extends Phaser.Scene {
   handlePaddleCollision(paddle, ball) {
     if (this.stateManager.state === GAME_STATES.PLAYING) {
       ball.bounceFromPaddle(paddle);
+      this.effectsManager?.paddleHit(ball, paddle);
+    }
+  }
+
+  handleWorldBounds(body, up, down, left, right) {
+    const ball = body.gameObject;
+    if (this.ballManager?.getBalls().includes(ball) && (up || left || right)) {
+      this.effectsManager?.wallHit(ball);
     }
   }
 
@@ -211,6 +225,7 @@ export default class GameScene extends Phaser.Scene {
     }
 
     ball.flashOnImpact();
+    this.effectsManager?.brickDestroyed(brick.x, brick.y, brick.color, brick.type);
     this.bricks = this.bricks.filter((remainingBrick) => remainingBrick !== brick);
     this.scoreManager.registerBrick(brick);
     this.powerUpManager.spawnAt(
@@ -271,6 +286,7 @@ export default class GameScene extends Phaser.Scene {
     }
 
     this.isLevelTransitioning = true;
+    this.effectsManager?.levelTransition();
     this.powerUpManager.clearDrops();
     this.ballManager.freezeAll();
     this.hud.showMessage(
@@ -419,6 +435,7 @@ export default class GameScene extends Phaser.Scene {
 
   cleanup() {
     this.events.off(Phaser.Scenes.Events.POST_UPDATE, this.syncAttachedBalls, this);
+    this.physics?.world?.off('worldbounds', this.handleWorldBounds, this);
     this.keyboard?.off('keydown', this.handleKeyDown, this);
     this.keyboard = null;
     this.levelTransitionTimer?.remove(false);
@@ -436,6 +453,8 @@ export default class GameScene extends Phaser.Scene {
     this.powerUpManager = null;
     this.ballManager?.destroy();
     this.ballManager = null;
+    this.effectsManager?.destroy();
+    this.effectsManager = null;
     this.ball = null;
 
     for (const brick of this.bricks) {

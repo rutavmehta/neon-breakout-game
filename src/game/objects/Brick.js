@@ -8,6 +8,7 @@ export default class Brick extends Phaser.GameObjects.Container {
     this.row = row;
     this.column = column;
     this.type = type;
+    this.color = color;
     this.width = width;
     this.height = height;
     this.isDestroyed = false;

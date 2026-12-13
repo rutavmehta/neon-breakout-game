@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { BALL_CONFIG, GAME_PALETTE, PADDLE_CONFIG } from '../config/constants.js';
+import { prefersReducedMotion } from '../utils/motion.js';
 
 export default class Ball extends Phaser.GameObjects.Container {
   constructor(scene, x, y, {
@@ -17,9 +18,7 @@ export default class Ball extends Phaser.GameObjects.Container {
     this.speed = speed;
     this.isFireBall = false;
     this.isLaunched = false;
-    this.reducedMotion = typeof window !== 'undefined'
-      && typeof window.matchMedia === 'function'
-      && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.reducedMotion = prefersReducedMotion();
 
     this.appearance = scene.add.graphics();
     this.drawAppearance();
@@ -76,9 +75,9 @@ export default class Ball extends Phaser.GameObjects.Container {
     this.appearance.clear();
     this.appearance.fillStyle(
       this.isFireBall ? GAME_PALETTE.NEON_MAGENTA : GAME_PALETTE.ELECTRIC_VIOLET,
-      0.12,
+      this.isFireBall ? 0.2 : 0.12,
     );
-    this.appearance.fillCircle(0, 0, this.radius + 8);
+    this.appearance.fillCircle(0, 0, this.radius + (this.isFireBall ? 11 : 8));
     this.appearance.fillStyle(color, 0.2);
     this.appearance.fillCircle(0, 0, this.radius + 4);
     this.appearance.fillStyle(color, 0.96);

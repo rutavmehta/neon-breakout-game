@@ -5,12 +5,20 @@ import {
 import PowerUp from '../objects/PowerUp.js';
 
 export default class PowerUpManager {
-  constructor(scene, { paddle, ballManager, livesManager, hud, random = Math.random }) {
+  constructor(scene, {
+    paddle,
+    ballManager,
+    livesManager,
+    hud,
+    effectsManager = null,
+    random = Math.random,
+  }) {
     this.scene = scene;
     this.paddle = paddle;
     this.ballManager = ballManager;
     this.livesManager = livesManager;
     this.hud = hud;
+    this.effectsManager = effectsManager;
     this.random = random;
     this.group = scene.physics.add.group({ allowGravity: false });
     this.effects = new Map();
@@ -33,6 +41,7 @@ export default class PowerUpManager {
     powerUp.body.setCircle(15);
     powerUp.body.setAllowGravity(false);
     powerUp.body.setVelocity(0, POWER_UP_CONFIG.FALL_SPEED);
+    this.effectsManager?.attachPowerUp(powerUp);
     return powerUp;
   }
 
@@ -43,8 +52,7 @@ export default class PowerUpManager {
 
     const { id, color } = powerUp;
     powerUp.collected = true;
-    this.group.remove(powerUp, false, false);
-    powerUp.destroy();
+    this.removeDrop(powerUp, true);
 
     switch (id) {
       case 'wide-paddle':
@@ -129,6 +137,7 @@ export default class PowerUpManager {
 
     this.effects.delete(id);
     this.applyEffect(id, false);
+    this.effectsManager?.powerUpExpired(this.paddle, effect.type.color);
     this.hud.showMessage(`${effect.type.name} EXPIRED`, effect.type.color, 1800, 'top');
     this.refreshHUD();
   }
@@ -136,8 +145,7 @@ export default class PowerUpManager {
   update() {
     for (const powerUp of [...this.group.getChildren()]) {
       if (powerUp.y - 15 > ARENA_LAYOUT.BOTTOM) {
-        this.group.remove(powerUp, false, false);
-        powerUp.destroy();
+        this.removeDrop(powerUp);
       }
     }
 
@@ -160,9 +168,18 @@ export default class PowerUpManager {
     }
 
     for (const powerUp of [...this.group.getChildren()]) {
-      this.group.remove(powerUp, false, false);
-      powerUp.destroy();
+      this.removeDrop(powerUp);
     }
+  }
+
+  removeDrop(powerUp, collected = false) {
+    this.group.remove(powerUp, false, false);
+    if (collected) {
+      this.effectsManager?.powerUpCollected(powerUp);
+    } else {
+      this.effectsManager?.detachPowerUp(powerUp);
+    }
+    powerUp.destroy();
   }
 
   clearAll() {
@@ -187,5 +204,6 @@ export default class PowerUpManager {
     this.ballManager = null;
     this.livesManager = null;
     this.hud = null;
+    this.effectsManager = null;
   }
 }

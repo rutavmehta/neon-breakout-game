@@ -11,6 +11,39 @@ import LevelManager from '../../src/game/systems/LevelManager.js';
 import LivesManager from '../../src/game/systems/LivesManager.js';
 import ScoreManager from '../../src/game/systems/ScoreManager.js';
 import { LEVELS } from '../../src/game/config/levels.js';
+import { getBrickBurstParticleCount } from '../../src/game/utils/effects.js';
+import { prefersReducedMotion } from '../../src/game/utils/motion.js';
+
+test('brick destruction feedback scales with brick value and remains bounded', () => {
+  const counts = Object.keys(SCORING_CONFIG.BRICK_POINTS)
+    .map((type) => getBrickBurstParticleCount(type));
+
+  assert.ok(counts.every((count, index) => (
+    count >= 4
+      && count <= 10
+      && (index === 0 || count > counts[index - 1])
+  )));
+  assert.throws(() => getBrickBurstParticleCount('unknown'), /unknown brick type/i);
+});
+
+test('reduced-motion preference is read safely and defaults to false', () => {
+  const originalWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  try {
+    delete globalThis.window;
+    assert.equal(prefersReducedMotion(), false);
+
+    globalThis.window = {
+      matchMedia: (query) => ({ matches: query.includes('reduce') }),
+    };
+    assert.equal(prefersReducedMotion(), true);
+  } finally {
+    if (originalWindow) {
+      Object.defineProperty(globalThis, 'window', originalWindow);
+    } else {
+      delete globalThis.window;
+    }
+  }
+});
 
 test('brick scoring uses configured values and cannot register a brick twice', () => {
   const scoreManager = new ScoreManager();

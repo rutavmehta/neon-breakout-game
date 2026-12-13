@@ -11,6 +11,12 @@ export default class PowerUp extends Phaser.GameObjects.Container {
     this.collected = false;
     this.setName(`power-up-${id}`);
 
+    this.glow = scene.add.graphics();
+    this.glow.fillStyle(color, 0.16);
+    this.glow.fillRoundedRect(-20, -20, 40, 40, 9);
+    this.glow.fillStyle(color, 0.1);
+    this.glow.fillCircle(0, 0, 23);
+
     const appearance = scene.add.graphics();
     appearance.fillStyle(GAME_PALETTE.BACKGROUND, 0.94);
     appearance.fillRoundedRect(-15, -15, 30, 30, 7);
@@ -26,7 +32,7 @@ export default class PowerUp extends Phaser.GameObjects.Container {
       fontStyle: 'bold',
     }).setOrigin(0.5);
 
-    this.add([appearance, label]);
+    this.add([this.glow, appearance, label]);
     this.setSize(30, 30);
     scene.add.existing(this);
     this.setDepth(6);
