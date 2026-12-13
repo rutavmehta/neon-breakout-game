@@ -3,6 +3,47 @@ export const GAME_DIMENSIONS = Object.freeze({
   HEIGHT: 540,
 });
 
+export const ARENA_LAYOUT = Object.freeze({
+  LEFT: 28,
+  RIGHT: 932,
+  TOP: 28,
+  BOTTOM: 512,
+  CORNER_RADIUS: 14,
+});
+
+export const PADDLE_CONFIG = Object.freeze({
+  WIDTH: 120,
+  HEIGHT: 18,
+  MOVE_SPEED: 540,
+  BOTTOM_OFFSET: 40,
+  WALL_INSET: 10,
+  COLOR: 0x00e5ff,
+});
+
+export const BALL_CONFIG = Object.freeze({
+  RADIUS: 9,
+  PADDLE_GAP: 4,
+  COLOR: 0x00e5ff,
+  CORE_COLOR: 0xe9fdff,
+});
+
+export const BRICK_LAYOUT = Object.freeze({
+  ROWS: 5,
+  COLUMNS: 12,
+  WIDTH: 64,
+  HEIGHT: 18,
+  GAP_X: 8,
+  GAP_Y: 10,
+  TOP: 70,
+  COLORS: Object.freeze([
+    0x00dff5,
+    0x37b9f4,
+    0x7663ff,
+    0xa455e8,
+    0xe64dbd,
+  ]),
+});
+
 export const GAME_STATES = Object.freeze({
   BOOT: 'boot',
   MENU: 'menu',
