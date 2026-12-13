@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { BALL_CONFIG, PADDLE_CONFIG } from '../config/constants.js';
 
 export default class Ball extends Phaser.GameObjects.Container {
   constructor(scene, x, y, { radius, color, coreColor }) {
@@ -6,6 +7,13 @@ export default class Ball extends Phaser.GameObjects.Container {
 
     this.setName('ball');
     this.radius = radius;
+    this.keyboard = scene.input.keyboard;
+    this.launchKey = this.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
+    this.launchKey.on('down', this.launch, this);
+    this.isLaunched = false;
+    this.reducedMotion = typeof window !== 'undefined'
+      && typeof window.matchMedia === 'function'
+      && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     const appearance = scene.add.graphics();
     appearance.fillStyle(0x8b5cf6, 0.12);
@@ -20,7 +28,127 @@ export default class Ball extends Phaser.GameObjects.Container {
     appearance.fillCircle(-3, -3, radius * 0.22);
 
     this.add(appearance);
+    this.setSize(radius * 2, radius * 2);
     scene.add.existing(this);
     this.setDepth(9);
+  }
+
+  launch() {
+    if (!this.body || this.isLaunched) {
+      return false;
+    }
+
+    this.isLaunched = true;
+    this.body.moves = true;
+    this.body.setVelocity(
+      BALL_CONFIG.INITIAL_VELOCITY_X,
+      BALL_CONFIG.INITIAL_VELOCITY_Y,
+    );
+    this.normalizeVelocity();
+    return true;
+  }
+
+  attachAbovePaddle(paddle) {
+    if (this.isLaunched) {
+      return;
+    }
+
+    const x = paddle.x;
+    const y = paddle.y
+      - PADDLE_CONFIG.HEIGHT / 2
+      - this.radius
+      - BALL_CONFIG.PADDLE_GAP;
+
+    this.setPosition(x, y);
+
+    if (this.body) {
+      this.body.moves = false;
+      this.body.setVelocity(0, 0);
+    }
+  }
+
+  resetAbovePaddle(paddle) {
+    this.isLaunched = false;
+    this.attachAbovePaddle(paddle);
+  }
+
+  bounceFromPaddle(paddle) {
+    if (!this.body) {
+      return;
+    }
+
+    const hitPosition = Phaser.Math.Clamp(
+      (this.x - paddle.x) / (paddle.width / 2),
+      -1,
+      1,
+    );
+    const maxHorizontalSpeed = BALL_CONFIG.SPEED
+      * Math.sin(BALL_CONFIG.MAX_PADDLE_BOUNCE_ANGLE);
+    const velocityX = hitPosition * maxHorizontalSpeed;
+    const velocityY = -Math.sqrt(
+      BALL_CONFIG.SPEED ** 2 - velocityX ** 2,
+    );
+
+    this.body.setVelocity(velocityX, velocityY);
+    this.flashOnImpact();
+  }
+
+  normalizeVelocity() {
+    if (!this.body || !this.isLaunched) {
+      return;
+    }
+
+    const { x, y } = this.body.velocity;
+    const currentSpeed = Math.hypot(x, y);
+
+    if (currentSpeed === 0) {
+      this.body.setVelocity(0, -BALL_CONFIG.SPEED);
+      return;
+    }
+
+    let directionX = x / currentSpeed;
+    let directionY = y / currentSpeed;
+
+    if (Math.abs(directionY) < BALL_CONFIG.MIN_VERTICAL_SPEED_RATIO) {
+      directionY = Math.sign(directionY || -1)
+        * BALL_CONFIG.MIN_VERTICAL_SPEED_RATIO;
+      directionX = Math.sign(directionX || 1)
+        * Math.sqrt(1 - BALL_CONFIG.MIN_VERTICAL_SPEED_RATIO ** 2);
+    }
+
+    this.body.setVelocity(
+      directionX * BALL_CONFIG.SPEED,
+      directionY * BALL_CONFIG.SPEED,
+    );
+  }
+
+  flashOnImpact() {
+    if (this.reducedMotion || !this.scene) {
+      return;
+    }
+
+    this.scene.tweens.killTweensOf(this);
+    this.setAlpha(BALL_CONFIG.IMPACT_FLASH_ALPHA);
+    this.scene.tweens.add({
+      targets: this,
+      alpha: 1,
+      duration: BALL_CONFIG.IMPACT_FLASH_DURATION,
+      ease: 'Quad.Out',
+    });
+  }
+
+  destroy(fromScene) {
+    if (this.launchKey && this.keyboard) {
+      this.launchKey.off('down', this.launch, this);
+      this.keyboard.removeKey(this.launchKey, true, true);
+    }
+
+    if (this.scene) {
+      this.scene.tweens.killTweensOf(this);
+    }
+
+    this.launchKey = null;
+    this.keyboard = null;
+    super.destroy(fromScene);
   }
 }

@@ -6,6 +6,9 @@ export default class Brick extends Phaser.GameObjects.Container {
 
     this.row = row;
     this.column = column;
+    this.width = width;
+    this.height = height;
+    this.isDestroyed = false;
     this.setName(`brick-r${row + 1}-c${column + 1}`);
 
     const appearance = scene.add.graphics();
@@ -21,7 +24,19 @@ export default class Brick extends Phaser.GameObjects.Container {
     appearance.fillRoundedRect(-width / 2 + 3, height / 2 - 5, width - 6, 2, 1);
 
     this.add(appearance);
+    this.setSize(width, height);
     scene.add.existing(this);
     this.setDepth(3);
+  }
+
+  destroyOnImpact(group) {
+    if (this.isDestroyed) {
+      return false;
+    }
+
+    this.isDestroyed = true;
+    group.remove(this, false, false);
+    this.destroy();
+    return true;
   }
 }

@@ -18,11 +18,26 @@ export default class GameScene extends Phaser.Scene {
     this.paddle = null;
     this.ball = null;
     this.bricks = [];
+    this.brickGroup = null;
+    this.paddleCollider = null;
+    this.brickCollider = null;
   }
 
   create() {
+    this.physics.world.setBounds(
+      ARENA_LAYOUT.LEFT,
+      ARENA_LAYOUT.TOP,
+      ARENA_LAYOUT.RIGHT - ARENA_LAYOUT.LEFT,
+      ARENA_LAYOUT.BOTTOM - ARENA_LAYOUT.TOP,
+    );
+    this.physics.world.setBoundsCollision(true, true, true, false);
+
     this.arenaGraphics = this.drawArena();
+    this.brickGroup = this.physics.add.staticGroup();
     this.bricks = this.createBricks();
+    for (const brick of this.bricks) {
+      this.brickGroup.add(brick);
+    }
 
     const paddleY = ARENA_LAYOUT.BOTTOM - PADDLE_CONFIG.BOTTOM_OFFSET;
     this.paddle = new Paddle(this, {
@@ -37,6 +52,18 @@ export default class GameScene extends Phaser.Scene {
       color: PADDLE_CONFIG.COLOR,
     });
 
+    this.physics.add.existing(this.paddle);
+    this.paddle.body.setSize(PADDLE_CONFIG.WIDTH, PADDLE_CONFIG.HEIGHT);
+    this.paddle.body.setAllowGravity(false);
+    this.paddle.body.setImmovable(true);
+    this.paddle.body.setBoundsRectangle(new Phaser.Geom.Rectangle(
+      this.paddle.minX - PADDLE_CONFIG.WIDTH / 2,
+      ARENA_LAYOUT.TOP,
+      this.paddle.maxX - this.paddle.minX + PADDLE_CONFIG.WIDTH,
+      ARENA_LAYOUT.BOTTOM - ARENA_LAYOUT.TOP,
+    ));
+    this.paddle.body.setCollideWorldBounds(true, 0, 0);
+
     this.ball = new Ball(
       this,
       GAME_DIMENSIONS.WIDTH / 2,
@@ -48,11 +75,67 @@ export default class GameScene extends Phaser.Scene {
       },
     );
 
+    this.physics.add.existing(this.ball);
+    this.ball.body.setCircle(BALL_CONFIG.RADIUS);
+    this.ball.body.setAllowGravity(false);
+    this.ball.body.setBounce(BALL_CONFIG.BOUNCE);
+    this.ball.body.setCollideWorldBounds(true, BALL_CONFIG.BOUNCE, BALL_CONFIG.BOUNCE);
+
+    this.paddleCollider = this.physics.add.collider(
+      this.ball,
+      this.paddle,
+      this.handlePaddleCollision,
+      undefined,
+      this,
+    );
+    this.brickCollider = this.physics.add.collider(
+      this.ball,
+      this.brickGroup,
+      this.handleBrickCollision,
+      undefined,
+      this,
+    );
+
+    this.events.on(Phaser.Scenes.Events.POST_UPDATE, this.syncAttachedBall, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.cleanup, this);
   }
 
-  update(_time, delta) {
-    this.paddle?.update(delta);
+  update() {
+    this.paddle?.update();
+
+    if (!this.ball || !this.paddle) {
+      return;
+    }
+
+    if (!this.ball.isLaunched) {
+      return;
+    }
+
+    if (this.ball.body.bottom >= ARENA_LAYOUT.BOTTOM) {
+      this.ball.resetAbovePaddle(this.paddle);
+      return;
+    }
+
+    this.ball.normalizeVelocity();
+  }
+
+  syncAttachedBall() {
+    if (this.ball && this.paddle && !this.ball.isLaunched) {
+      this.ball.attachAbovePaddle(this.paddle);
+    }
+  }
+
+  handlePaddleCollision() {
+    this.ball.bounceFromPaddle(this.paddle);
+  }
+
+  handleBrickCollision(_ball, brick) {
+    if (!brick.destroyOnImpact(this.brickGroup)) {
+      return;
+    }
+
+    this.ball.flashOnImpact();
+    this.bricks = this.bricks.filter((remainingBrick) => remainingBrick !== brick);
   }
 
   drawArena() {
@@ -130,10 +213,18 @@ export default class GameScene extends Phaser.Scene {
   }
 
   cleanup() {
+    this.events.off(Phaser.Scenes.Events.POST_UPDATE, this.syncAttachedBall, this);
+    this.paddleCollider?.destroy();
+    this.brickCollider?.destroy();
+    this.paddleCollider = null;
+    this.brickCollider = null;
+
     for (const brick of this.bricks) {
       brick.destroy();
     }
     this.bricks = [];
+    this.brickGroup?.destroy(false);
+    this.brickGroup = null;
 
     this.paddle?.destroy();
     this.paddle = null;

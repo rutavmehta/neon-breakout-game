@@ -5,6 +5,8 @@ export default class Paddle extends Phaser.GameObjects.Container {
     super(scene, x, y);
 
     this.setName('paddle');
+    this.width = width;
+    this.height = height;
     this.minX = minX + width / 2 + wallInset;
     this.maxX = maxX - width / 2 - wallInset;
     this.speed = speed;
@@ -36,21 +38,29 @@ export default class Paddle extends Phaser.GameObjects.Container {
     body.fillRoundedRect(-width / 2 + 10, height / 2 - 4, width - 20, 2, 1);
 
     this.add([glow, body]);
+    this.setSize(width, height);
     scene.add.existing(this);
     this.setDepth(8);
   }
 
-  update(delta) {
+  update() {
     const movingLeft = this.keys.left.isDown || this.keys.a.isDown;
     const movingRight = this.keys.right.isDown || this.keys.d.isDown;
     const direction = Number(movingRight) - Number(movingLeft);
-    const elapsedSeconds = Math.min(Math.max(delta, 0), 50) / 1000;
 
-    this.x = Phaser.Math.Clamp(
-      this.x + direction * this.speed * elapsedSeconds,
-      this.minX,
-      this.maxX,
-    );
+    if (!this.body) {
+      return;
+    }
+
+    const atLeftBoundary = this.body.left <= this.minX - this.width / 2;
+    const atRightBoundary = this.body.right >= this.maxX + this.width / 2;
+
+    if ((direction < 0 && atLeftBoundary) || (direction > 0 && atRightBoundary)) {
+      this.body.setVelocityX(0);
+      return;
+    }
+
+    this.body.setVelocityX(direction * this.speed);
   }
 
   destroy(fromScene) {
