@@ -1,0 +1,81 @@
+.ui-label {
+  display: inline-block;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-medium);
+}
+
+.ui-badge {
+  display: inline-flex;
+  min-height: 1.5rem;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border: var(--border-width) solid var(--border-color);
+  border-radius: var(--radius-pill);
+  background: var(--color-background-tertiary);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.2;
+}
+
+.ui-badge--accent {
+  border-color: rgb(0 229 255 / 26%);
+  background: rgb(0 229 255 / 9%);
+  color: var(--color-accent-cyan);
+}
+
+.ui-badge--success {
+  border-color: rgb(34 197 94 / 28%);
+  background: rgb(34 197 94 / 10%);
+  color: var(--color-success);
+}
+
+.ui-badge--warning {
+  border-color: rgb(245 158 11 / 28%);
+  background: rgb(245 158 11 / 10%);
+  color: var(--color-warning);
+}
+
+.ui-badge--danger {
+  border-color: rgb(239 68 68 / 28%);
+  background: rgb(239 68 68 / 10%);
+  color: var(--color-danger);
+}
+
+.ui-tooltip-trigger {
+  position: relative;
+}
+
+.ui-tooltip {
+  position: absolute;
+  z-index: var(--z-index-tooltip);
+  top: calc(100% + var(--space-2));
+  left: 50%;
+  width: max-content;
+  max-width: min(16rem, calc(100vw - var(--space-8)));
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--border-color-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-background-tertiary);
+  box-shadow: var(--shadow-card);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-small);
+  line-height: 1.4;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -2px);
+  transition:
+    opacity var(--transition-fast),
+    transform var(--transition-fast),
+    visibility var(--transition-fast);
+  visibility: hidden;
+}
+
+.ui-tooltip-trigger:hover .ui-tooltip,
+.ui-tooltip-trigger:focus-within .ui-tooltip {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  visibility: visible;
+}

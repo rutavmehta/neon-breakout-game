@@ -1,0 +1,74 @@
+body {
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-body);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-heading);
+  letter-spacing: -0.025em;
+}
+
+h1,
+.ui-heading--1 {
+  font-size: var(--font-size-heading-lg);
+}
+
+h2,
+.ui-heading--2 {
+  font-size: var(--font-size-heading-md);
+}
+
+h3,
+.ui-heading--3 {
+  font-size: var(--font-size-heading-sm);
+}
+
+p {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+small,
+.ui-text--small {
+  font-size: var(--font-size-small);
+}
+
+.ui-text--caption {
+  font-size: var(--font-size-caption);
+}
+
+.ui-text--muted {
+  color: var(--color-text-muted);
+}
+
+.ui-text--subtle {
+  color: var(--color-text-subtle);
+}
+
+.ui-text--mono {
+  font-family: var(--font-family-mono);
+}
+
+:where(a) {
+  color: var(--color-accent-cyan);
+  text-underline-offset: 0.2em;
+}
+
+:where(a:hover) {
+  color: var(--color-text-primary);
+}
+
+:where(:focus-visible) {
+  outline: 2px solid var(--color-accent-cyan);
+  outline-offset: 3px;
+}

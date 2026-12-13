@@ -1,0 +1,55 @@
+@import '../ui/styles/variables.css';
+@import '../ui/styles/typography.css';
+@import '../ui/styles/effects.css';
+@import '../ui/components/buttons.css';
+@import '../ui/components/panels.css';
+@import '../ui/components/components.css';
+@import '../ui/styles/responsive.css';
+@import '../ui/styles/menu.css';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#game-container {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  min-height: 100%;
+  margin: 0;
+}
+
+html {
+  min-height: 100%;
+  background: var(--color-background-primary);
+}
+
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow: hidden;
+  background: var(--color-background-primary);
+  color: var(--color-text-primary);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+#game-container {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+#game-container canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 100vh;
+  max-height: 100dvh;
+}

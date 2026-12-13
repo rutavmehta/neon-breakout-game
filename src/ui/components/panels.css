@@ -1,0 +1,46 @@
+.ui-panel,
+.ui-card {
+  border: var(--border-width) solid var(--border-color);
+  border-radius: var(--radius-lg);
+  background: var(--color-background-secondary);
+  color: var(--color-text-primary);
+}
+
+.ui-panel {
+  padding: var(--space-6);
+}
+
+.ui-card {
+  padding: var(--space-5);
+  box-shadow: var(--shadow-card);
+}
+
+.ui-panel--raised,
+.ui-card--raised {
+  border-color: var(--border-color-strong);
+  background: var(--color-background-tertiary);
+}
+
+.ui-modal-backdrop {
+  position: fixed;
+  z-index: var(--z-index-overlay);
+  inset: 0;
+  display: grid;
+  overflow-y: auto;
+  padding: var(--space-6);
+  place-items: center;
+  background: rgb(3 6 13 / 76%);
+}
+
+.ui-modal {
+  position: relative;
+  z-index: var(--z-index-modal);
+  width: min(100%, 34rem);
+  max-height: min(100%, 48rem);
+  overflow: auto;
+  padding: clamp(var(--space-5), 4vw, var(--space-8));
+  border: var(--border-width) solid var(--border-color-strong);
+  border-radius: var(--radius-xl);
+  background: var(--color-background-secondary);
+  box-shadow: var(--shadow-modal);
+}

@@ -1,0 +1,45 @@
+.app-background {
+  position: relative;
+  isolation: isolate;
+  min-height: 100%;
+  overflow: hidden;
+  background-color: var(--color-background-primary);
+}
+
+.app-background--ambient::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background:
+    radial-gradient(
+      ellipse at 18% 0%,
+      rgb(0 229 255 / 7%),
+      transparent 42%
+    ),
+    radial-gradient(
+      ellipse at 88% 100%,
+      rgb(139 92 246 / 7%),
+      transparent 38%
+    );
+  content: '';
+  pointer-events: none;
+}
+
+.app-background--grid {
+  background-image:
+    linear-gradient(rgb(148 163 184 / 3%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(148 163 184 / 3%) 1px, transparent 1px);
+  background-position: center center;
+  background-size: 40px 40px;
+}
+
+.ui-surface--glow {
+  box-shadow: var(--glow-cyan-subtle);
+}
+
+.ui-divider {
+  width: 100%;
+  height: var(--border-width);
+  border: 0;
+  background: var(--border-color);
+}

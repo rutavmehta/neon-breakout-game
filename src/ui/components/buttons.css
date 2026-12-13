@@ -1,0 +1,101 @@
+.ui-button {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-5);
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color var(--transition-base),
+    border-color var(--transition-base),
+    box-shadow var(--transition-base),
+    color var(--transition-base),
+    transform var(--transition-fast);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ui-button:hover:not(:disabled, [aria-disabled='true']) {
+  transform: translateY(-1px);
+}
+
+.ui-button:active:not(:disabled, [aria-disabled='true']) {
+  transform: translateY(0);
+}
+
+.ui-button:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.ui-button:disabled,
+.ui-button[aria-disabled='true'] {
+  border-color: transparent;
+  background: var(--color-background-tertiary);
+  color: var(--color-text-subtle);
+  cursor: not-allowed;
+  opacity: 0.68;
+  transform: none;
+}
+
+.ui-button--primary {
+  border-color: var(--color-accent-cyan);
+  background: var(--color-accent-cyan);
+  color: var(--color-background-primary);
+}
+
+.ui-button--primary:hover:not(:disabled, [aria-disabled='true']) {
+  border-color: #54efff;
+  background: #54efff;
+}
+
+.ui-button--secondary {
+  border-color: var(--border-color-strong);
+  background: var(--color-background-tertiary);
+  color: var(--color-text-primary);
+}
+
+.ui-button--secondary:hover:not(:disabled, [aria-disabled='true']) {
+  border-color: var(--border-color-accent);
+  background: #192437;
+}
+
+.ui-button--quiet {
+  color: var(--color-text-secondary);
+}
+
+.ui-button--quiet:hover:not(:disabled, [aria-disabled='true']) {
+  background: rgb(148 163 184 / 10%);
+  color: var(--color-text-primary);
+}
+
+.ui-button--icon {
+  width: 2.75rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: var(--space-2);
+  border-color: var(--border-color);
+  background: var(--color-background-secondary);
+  color: var(--color-text-secondary);
+}
+
+.ui-button--icon:hover:not(:disabled, [aria-disabled='true']) {
+  border-color: var(--border-color-accent);
+  color: var(--color-accent-cyan);
+}
+
+.ui-button--small {
+  min-height: 2.25rem;
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--font-size-small);
+}

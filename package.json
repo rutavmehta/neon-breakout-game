@@ -1,0 +1,26 @@
+{
+  "name": "neon-breakout-game",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A modern browser-based brick-breaker game built with Phaser and Vite.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "keywords": [
+    "phaser",
+    "vite",
+    "browser-game",
+    "breakout"
+  ],
+  "author": "",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "phaser": "^4.3.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.2"
+  }
+}
